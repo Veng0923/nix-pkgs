@@ -1,0 +1,27 @@
+# 本地/会话态文件，不入库（任务三件套与归档目录才提交）
+
+# 开发者身份（每人不同）
+.developer
+
+# 当前任务指针
+.current-task
+
+# 运行时状态
+.runtime/
+.ralph-state.json
+.session-id
+.agent-log
+.agents/
+.plan-log
+
+# 本地配置（ensure-project 生成；换台机器重跑即可）
+config.yaml
+
+# 临时文件
+*.tmp
+*.new
+.backup-*
+
+# Python 缓存
+**/__pycache__/
+**/*.pyc
