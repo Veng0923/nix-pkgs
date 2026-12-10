@@ -41,8 +41,10 @@ let
   #   （Nix 只把 impureEnvVars 里列出的变量交给对应的构建器）。
   # 优先级：BENNU_PROXY > proxy > https_proxy > all_proxy > 上面的默认值。
   src = stdenvNoCC.mkDerivation {
-    pname = "bennu-bin-source";
-    inherit version;
+    # 这里必须用 name 而不是 pname/version：store 路径要带 .tar.xz 后缀，
+    # 否则外层 stdenv 的 unpackPhase 认不出压缩格式，报
+    # "do not know how to unpack source archive"。
+    name = "bennu-${version}-x86_64.tar.xz";
 
     outputHashMode = "flat"; # $out 就是那个 .tar.xz 本体
     outputHashAlgo = "sha256";
