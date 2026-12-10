@@ -50,12 +50,12 @@ let
   # 下载单独做成一个固定输出派生（FOD）：沙箱里只有它能联网。
   # 这里不用 fetchurl 而手写，是为了自己掌握「代理从哪来」——
   #   impureEnvVars 只列了 BENNU_PROXY / proxy 这类 bennu 专属名字，
-  #   别的包的派生根本没声明它们，所以在
-  #     sudo nixos-rebuild switch --flake .#kvm \
-  #       --option extra-experimental-features configurable-impure-env \
-  #       --option impure-env "BENNU_PROXY=socks5://127.0.0.1:1080"
-  #   里注入的值**只作用于 bennu**，不会影响同一次构建里其它包的下载
+  #   别的包的派生根本没声明它们，所以用
+  #     --option impure-env "BENNU_PROXY=socks5://127.0.0.1:1080"
+  #   注入的值**只作用于 bennu**，不会影响同一次构建里其它包的下载
   #   （Nix 只把 impureEnvVars 里列出的变量交给对应的构建器）。
+  #   注意这条要生效，调用方得启用 configurable-impure-env 实验特性；
+  #   没启用时改地址请用包参数 proxy（`bennu-bin.override { proxy = "…"; }`）。
   # 优先级：BENNU_PROXY > proxy > https_proxy > all_proxy > 上面的默认值。
   src = stdenvNoCC.mkDerivation {
     # 这里必须用 name 而不是 pname/version：store 路径要带 .tar.xz 后缀，

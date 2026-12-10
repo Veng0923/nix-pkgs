@@ -52,9 +52,12 @@ BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
 
 ### 命令行注入（只影响 bennu）
 
+> 前提：调用方的 `nix.settings.experimental-features` 里要有 `configurable-impure-env`，
+> 否则 Nix 只会打一条 `Ignoring setting 'impure-env'` 然后丢弃设置。
+> 目前的消费方（nixos-config）**没有**启用这个实验特性，所以实际改地址请走下面的「改包参数」。
+
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
-  --option extra-experimental-features configurable-impure-env \
   --option impure-env "BENNU_PROXY=socks5://127.0.0.1:1080"
 ```
 
@@ -63,7 +66,8 @@ sudo nixos-rebuild switch --flake .#kvm \
 需要 `configurable-impure-env` 实验特性、且调用者在 `trusted-users` 里（root 满足）。
 变量名必须是上面那一串之一，写别的（比如 `my_proxy=...`）会被静默忽略。
 
-走 nix-daemon 时，这些变量由 **daemon** 在执行构建时收集，所以设置 daemon 的环境同样有效：
+走 nix-daemon 时，这些变量由 **daemon** 在执行构建时收集，所以设置 daemon 的环境同样有效
+（同样受上面那个实验特性约束）：
 
 ```nix
 systemd.services.nix-daemon.environment.BENNU_PROXY = "socks5://127.0.0.1:1080";
