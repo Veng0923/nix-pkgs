@@ -1,10 +1,10 @@
-# 把 pkgs/bennu-bin.nix 的 version 与 sha256 更新到上游最新 release。
+# 把 pkgs/bennu-bin.nix 的 version 与 outputHash 更新到上游最新 release。
 #
 # 用法：
 #   ./update.sh
-#   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=http://127.0.0.1:7897 ./update.sh
+#   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
-# 只改 version 与 sha256 两行，改完请 `git diff` 看一眼，再 `nix build .#bennu-bin` 验证。
+# 只改 version 与 outputHash 两行，改完请 `git diff` 看一眼，再 `nix build .#bennu-bin` 验证。
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,7 +26,7 @@ echo "下载 $url"
 sha=$(curl -fsSL --max-time 600 "$url" | sha256sum | cut -d' ' -f1)
 
 sed -i "s|^  version = \".*\";$|  version = \"$version\";|" "$file"
-sed -i "s|^    sha256 = \".*\";$|    sha256 = \"$sha\";|" "$file"
+sed -i "s|^    outputHash = \".*\";$|    outputHash = \"$sha\";|" "$file"
 
 echo "bennu-bin: $current -> $version"
 echo "sha256: $sha"

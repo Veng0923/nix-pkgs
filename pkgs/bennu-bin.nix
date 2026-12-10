@@ -4,7 +4,9 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  stdenvNoCC,
+  curl,
+  cacert,
   autoPatchelfHook,
   acl,
   alsa-lib,
@@ -17,32 +19,69 @@
   vulkan-loader,
   wayland,
   xorg,
-  # 下载代理：GitHub 直连不通，默认走本机 clash 的 socks 口。
-  # 传 `proxy = null` 就不在派生物里写任何代理，改由环境变量注入（见下面 src 的注释）。
+  # 下载代理的默认值：GitHub 直连不通，默认走本机 clash 的 socks 口。
+  # 传空串（`proxy = ""`）表示默认不用代理。运行时改地址见下面 src 的注释。
   proxy ? "socks5://127.0.0.1:7897",
 }:
-stdenv.mkDerivation (finalAttrs: {
-  pname = "bennu-bin";
+let
   version = "0.6.1";
+  url = "https://github.com/nsjsv/Bennu/releases/download/v${version}/bennu-${version}-x86_64.tar.xz";
 
-  # fetchurl 是固定输出派生（FOD），沙箱里只有它能联网，而它的构建脚本直接调 curl——
-  # curl 自己会读 https_proxy/all_proxy（值里带 socks5:// 方案也能识别），所以这里
-  # 只往构建环境里塞环境变量，不加 --proxy 参数。
-  # 覆盖顺序：Nix 会把 impureEnvVars（http_proxy/https_proxy/all_proxy/no_proxy）追加到
-  # 构建环境，晚于这里的赋值，所以「外部注入的环境变量」优先于这里的默认值。
-  # 注意走 nix-daemon 时，impureEnvVars 取自 daemon 的环境（systemd.services.nix-daemon.environment），
-  # 不是 nixos-rebuild 所在 shell 的环境。
-  src = (fetchurl {
-    url = "https://github.com/nsjsv/Bennu/releases/download/v${finalAttrs.version}/bennu-${finalAttrs.version}-x86_64.tar.xz";
+  # 下载单独做成一个固定输出派生（FOD）：沙箱里只有它能联网。
+  # 这里不用 fetchurl 而手写，是为了自己掌握「代理从哪来」——
+  #   impureEnvVars 只列了 BENNU_PROXY / proxy 这类 bennu 专属名字，
+  #   别的包的派生根本没声明它们，所以在
+  #     sudo nixos-rebuild switch --flake .#kvm \
+  #       --option extra-experimental-features configurable-impure-env \
+  #       --option impure-env "BENNU_PROXY=socks5://127.0.0.1:1080"
+  #   里注入的值**只作用于 bennu**，不会影响同一次构建里其它包的下载
+  #   （Nix 只把 impureEnvVars 里列出的变量交给对应的构建器）。
+  # 优先级：BENNU_PROXY > proxy > https_proxy > all_proxy > 上面的默认值。
+  src = stdenvNoCC.mkDerivation {
+    pname = "bennu-bin-source";
+    inherit version;
+
+    outputHashMode = "flat"; # $out 就是那个 .tar.xz 本体
+    outputHashAlgo = "sha256";
     # 与 AUR bennu-bin 的 sha256sums_x86_64 一致（已下载核对）
-    sha256 = "a0bfd1b5ce8915c1f640c05b728b2103e8e1a41cbefb98bb3fe15f31632d7441";
-  }).overrideAttrs (_old: lib.optionalAttrs (proxy != null) {
-    http_proxy = proxy;
-    https_proxy = proxy;
-    all_proxy = proxy;
-  });
+    outputHash = "a0bfd1b5ce8915c1f640c05b728b2103e8e1a41cbefb98bb3fe15f31632d7441";
 
-  sourceRoot = "bennu-${finalAttrs.version}-x86_64";
+    nativeBuildInputs = [ curl ];
+    # 沙箱里没有 /etc/ssl，curl 得显式指向 CA 包
+    SSL_CERT_FILE = "${cacert}/etc/ssl/certs/ca-bundle.crt";
+
+    impureEnvVars = [
+      "BENNU_PROXY"
+      "proxy"
+      "https_proxy"
+      "all_proxy"
+      "no_proxy"
+    ];
+
+    buildCommand = ''
+      effective=${lib.escapeShellArg proxy}
+      if [ -n "''${BENNU_PROXY:-}" ]; then effective="$BENNU_PROXY"
+      elif [ -n "''${proxy:-}" ]; then effective="$proxy"
+      elif [ -n "''${https_proxy:-}" ]; then effective="$https_proxy"
+      elif [ -n "''${all_proxy:-}" ]; then effective="$all_proxy"
+      fi
+
+      proxy_args=()
+      if [ -n "$effective" ]; then proxy_args=(--proxy "$effective"); fi
+
+      echo "bennu-bin: 下载 ${url}（代理：''${effective:-不使用}）"
+      curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 \
+        "''${proxy_args[@]}" \
+        --output "$out" \
+        ${lib.escapeShellArg url}
+    '';
+  };
+in
+stdenv.mkDerivation {
+  pname = "bennu-bin";
+  inherit version src;
+
+  sourceRoot = "bennu-${version}-x86_64";
 
   nativeBuildInputs = [ autoPatchelfHook ];
 
@@ -95,4 +134,4 @@ stdenv.mkDerivation (finalAttrs: {
     platforms = [ "x86_64-linux" ];
     mainProgram = "bennu";
   };
-})
+}

@@ -40,29 +40,41 @@ nix shell .#bennu-bin      # 临时试用
 
 ## 下载代理
 
-`bennu-bin` 的源码包在 GitHub Releases 上，国内直连不通，所以 `pkgs/bennu-bin.nix` 里
-默认给 `src` 塞了 `socks5://127.0.0.1:7897`（clash 的混合口）。curl 会自己读
-`http_proxy`/`https_proxy`/`all_proxy`，值里带 `socks5://` 也能识别。
+`bennu-bin` 的发布包在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix` 里的
+`src` 是**手写的固定输出派生**（不是 `fetchurl`），它把代理变量列在 `impureEnvVars` 里，
+所以只有 bennu 的这次下载会认这些变量——同一次构建里别的包看不到它们。
 
-要改的话，按优先级：
+默认值 `socks5://127.0.0.1:7897`（clash 的混合口）写在包参数 `proxy` 上，优先级：
 
-1. **环境变量注入**：这三个变量是 fetchurl 的 `impureEnvVars`，Nix 在启动构建时才把它们
-   追加进构建环境，因此**优先于**包里的默认值。注意走 nix-daemon（NixOS 默认）时，变量要
-   设在 daemon 上，而不是 `nixos-rebuild` 那层 shell：
+```
+BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
+```
 
-   ```nix
-   systemd.services.nix-daemon.environment = {
-     https_proxy = "socks5://127.0.0.1:7897";
-     all_proxy = "socks5://127.0.0.1:7897";
-   };
-   ```
+### 命令行注入（只影响 bennu）
 
-   只想临时加一个 curl 参数时，fetchurl 还认 `NIX_CURL_FLAGS`（同样是 impure 变量）。
+```bash
+sudo nixos-rebuild switch --flake .#kvm \
+  --option extra-experimental-features configurable-impure-env \
+  --option impure-env "BENNU_PROXY=socks5://127.0.0.1:1080"
+```
 
-2. **换端口/换协议**：`bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }`。
+`impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
+（见 [conf-file 文档](https://nix.dev/manual/nix/latest/command-ref/conf-file.html)），
+需要 `configurable-impure-env` 实验特性、且调用者在 `trusted-users` 里（root 满足）。
+变量名必须是上面那一串之一，写别的（比如 `my_proxy=...`）会被静默忽略。
 
-3. **不用代理**（例如走 TUN 透明代理，或换了网络）：`bennu-bin.override { proxy = null; }`，
-   派生里一个代理变量都不会写。
+走 nix-daemon 时，这些变量由 **daemon** 在执行构建时收集，所以设置 daemon 的环境同样有效：
+
+```nix
+systemd.services.nix-daemon.environment.BENNU_PROXY = "socks5://127.0.0.1:1080";
+```
+
+### 改包参数（要改文件）
+
+```nix
+bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 换地址
+bennu-bin.override { proxy = ""; }                          # 默认不用代理（如走 TUN）
+```
 
 ## 加一个包
 
