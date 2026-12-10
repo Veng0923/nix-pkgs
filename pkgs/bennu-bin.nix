@@ -15,10 +15,13 @@
   glib,
   libjpeg_turbo,
   libnotify,
+  libx11,
+  libxcb,
+  libxcursor,
+  libxi,
   libxkbcommon,
   vulkan-loader,
   wayland,
-  xorg,
   # 下载代理的默认值：GitHub 直连不通，默认走本机 clash 的 socks 口。
   # 传空串（`proxy = ""`）表示默认不用代理。运行时改地址见下面 src 的注释。
   proxy ? "socks5://127.0.0.1:7897",
@@ -99,13 +102,13 @@ stdenv.mkDerivation {
     glib
     (libjpeg_turbo.override { enableJpeg8 = true; })
     libnotify
+    libx11
+    libxcb
+    libxcursor
+    libxi
     libxkbcommon
     vulkan-loader
     wayland
-    xorg.libX11
-    xorg.libXcursor
-    xorg.libXi
-    xorg.libxcb
   ];
 
   # 发行包的二进制已经 strip 过，再 strip 一遍只会报错
