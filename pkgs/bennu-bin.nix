@@ -8,6 +8,7 @@
   curl,
   cacert,
   autoPatchelfHook,
+  makeWrapper,
   acl,
   alsa-lib,
   dav1d,
@@ -28,6 +29,22 @@
 }:
 let
   version = "0.6.1";
+
+  # 这些库不在 ELF 的 DT_NEEDED 里，是 winit / iced / wgpu 运行时 dlopen 的：
+  #   libwayland-client.so.0 / libwayland-cursor.so.0 / libwayland-egl.so.1（wayland）
+  #   libxkbcommon.so.0、libX11/libxcb/libXcursor/libXi、libvulkan.so.1、fontconfig
+  # autoPatchelfHook 只按 DT_NEEDED 解析并写 RPATH，把它们放进 buildInputs 并不能让
+  # dlopen 找到 —— 必须经 LD_LIBRARY_PATH（见下面 postInstall 的 wrapProgram）。
+  dlopenLibs = [
+    wayland
+    libxkbcommon
+    libx11
+    libxcb
+    libxcursor
+    libxi
+    vulkan-loader
+    fontconfig
+  ];
   url = "https://github.com/nsjsv/Bennu/releases/download/v${version}/bennu-${version}-x86_64.tar.xz";
 
   # 下载单独做成一个固定输出派生（FOD）：沙箱里只有它能联网。
@@ -88,12 +105,15 @@ stdenv.mkDerivation {
 
   sourceRoot = "bennu-${version}-x86_64";
 
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [
+    autoPatchelfHook
+    makeWrapper
+  ];
 
   # 依赖表取自 AUR PKGBUILD 的 depends：
-  #   alsa-lib / glib / acl / libjpeg-turbo / dav1d 是 ELF 里 DT_NEEDED 直接要的；
-  #   wayland / libxkbcommon / libX11 等由 winit 在运行时 dlopen（autoPatchelf 会把
-  #   buildInputs 全塞进 RPATH，dlopen 也能找到）；fontconfig 给字体、vulkan-loader 给 wgpu。
+  #   alsa-lib / glib / acl / libjpeg-turbo / dav1d 是 ELF 里 DT_NEEDED 直接要的，
+  #   autoPatchelfHook 会把它们写进 RPATH；wayland / libX11 等 dlopen 的库见上面的
+  #   dlopenLibs（靠 wrapper 的 LD_LIBRARY_PATH，不靠 RPATH）。
   # libjpeg 要开 JPEG8：上游按 v8 ABI 编译（libjpeg.so.8），而 nixpkgs 的 libjpeg_turbo
   # 默认出 libjpeg.so.62，不开的话 bennu-decoder 起不来、预览全废。
   buildInputs = [
@@ -125,10 +145,18 @@ stdenv.mkDerivation {
 
   # dbus 服务与 systemd 用户单元里写死了 Arch 的 /usr 前缀（/usr/bin/bennu、
   # /usr/lib/bennu/bennu-searchd），NixOS 上没有 /usr，改成 store 路径。
+  # 另外给每个可执行文件套一层 LD_LIBRARY_PATH 的 wrapper，否则 dlopen 找不到
+  # libwayland-client，启动即 panic：WaylandError(Connection(NoWaylandLib))。
   postInstall = ''
     find $out/share/dbus-1 $out/lib/systemd -name '*.service' -exec \
       sed -i -e "s|/usr/bin/bennu|$out/bin/bennu|g" \
              -e "s|/usr/lib/bennu/|$out/lib/bennu/|g" {} +
+
+    for exe in "$out"/bin/* "$out"/lib/bennu/*; do
+      if [ -f "$exe" ] && [ -x "$exe" ]; then
+        wrapProgram "$exe" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath dlopenLibs}"
+      fi
+    done
   '';
 
   meta = {
