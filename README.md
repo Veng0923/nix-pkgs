@@ -38,6 +38,32 @@ nix build .#bennu-bin      # 只构建这个包，比整机 build 快得多
 nix shell .#bennu-bin      # 临时试用
 ```
 
+## 下载代理
+
+`bennu-bin` 的源码包在 GitHub Releases 上，国内直连不通，所以 `pkgs/bennu-bin.nix` 里
+默认给 `src` 塞了 `socks5://127.0.0.1:7897`（clash 的混合口）。curl 会自己读
+`http_proxy`/`https_proxy`/`all_proxy`，值里带 `socks5://` 也能识别。
+
+要改的话，按优先级：
+
+1. **环境变量注入**：这三个变量是 fetchurl 的 `impureEnvVars`，Nix 在启动构建时才把它们
+   追加进构建环境，因此**优先于**包里的默认值。注意走 nix-daemon（NixOS 默认）时，变量要
+   设在 daemon 上，而不是 `nixos-rebuild` 那层 shell：
+
+   ```nix
+   systemd.services.nix-daemon.environment = {
+     https_proxy = "socks5://127.0.0.1:7897";
+     all_proxy = "socks5://127.0.0.1:7897";
+   };
+   ```
+
+   只想临时加一个 curl 参数时，fetchurl 还认 `NIX_CURL_FLAGS`（同样是 impure 变量）。
+
+2. **换端口/换协议**：`bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }`。
+
+3. **不用代理**（例如走 TUN 透明代理，或换了网络）：`bennu-bin.override { proxy = null; }`，
+   派生里一个代理变量都不会写。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR 的 PKGBUILD 是最好的参考：源地址、sha256、
