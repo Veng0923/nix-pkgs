@@ -23,9 +23,11 @@
   libxkbcommon,
   vulkan-loader,
   wayland,
-  # 下载代理的默认值：GitHub 直连不通，默认走本机 clash 的 socks 口。
-  # 传空串（`proxy = ""`）表示默认不用代理。运行时改地址见下面 src 的注释。
-  proxy ? "socks5://127.0.0.1:7897",
+  # 下载代理：默认空串 = 不用代理（直连、或系统级走 TUN 时都不该再叠一层代理）。
+  # 只有调用方**注入**代理时才走代理，两种注入方式：
+  #   1) 包参数：`bennu-bin.override { proxy = "socks5://127.0.0.1:7897"; }`
+  #   2) 环境变量：BENNU_PROXY / https_proxy / all_proxy（见下面 src 的 impureEnvVars）
+  proxy ? "",
 }:
 let
   version = "0.6.1";
@@ -56,7 +58,7 @@ let
   #   （Nix 只把 impureEnvVars 里列出的变量交给对应的构建器）。
   #   注意这条要生效，调用方得启用 configurable-impure-env 实验特性；
   #   没启用时改地址请用包参数 proxy（`bennu-bin.override { proxy = "…"; }`）。
-  # 优先级：BENNU_PROXY > proxy > https_proxy > all_proxy > 上面的默认值。
+  # 优先级：BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）。
   src = stdenvNoCC.mkDerivation {
     # 这里必须用 name 而不是 pname/version：store 路径要带 .tar.xz 后缀，
     # 否则外层 stdenv 的 unpackPhase 认不出压缩格式，报

@@ -47,11 +47,12 @@ nix build .#winc-bin
 `pkgs/winc-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），它把代理变量列在
 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
-默认值 `socks5://127.0.0.1:7897`（clash 的混合口）写在包参数 `proxy` 上，优先级（变量按包分开）：
+**默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
+不该再叠一层代理。需要代理时由调用方**注入**，优先级（变量按包分开、`no_proxy` 同表透传）：
 
 ```
-BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值   # bennu-bin
-WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值   # winc-bin
+BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # bennu-bin
+WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # winc-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -82,8 +83,8 @@ systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 ### 改包参数（要改文件）
 
 ```nix
-bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 换地址
-bennu-bin.override { proxy = ""; }                          # 默认不用代理（如走 TUN）
+bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 用代理
+bennu-bin.override { proxy = ""; }                          # 显式直连（与默认一致，写出来只为自证）
 winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }    # winc 同理
 ```
 
