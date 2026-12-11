@@ -1,31 +1,39 @@
-# 把 pkgs/<包名>.nix 的 version 与 outputHash 更新到上游最新 release。
+# 把 pkgs/<包名>.nix 的 version 与各资产 outputHash* 更新到上游最新 release。
 #
 # 用法：
 #   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh winc-bin           # 只更新指定的包（bennu-bin / winc-bin）
+#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin）
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
-# 只改 version 与 outputHash 两行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
+# 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
+# navop-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin)
 
 pkg_repo() {
   case "$1" in
     bennu-bin) echo "nsjsv/Bennu" ;;
     winc-bin) echo "DEEIX-AI/Winc" ;;
+    navop-bin) echo "feigeCode/navop" ;;
   esac
 }
 
+# 每个包的一组下载资产：每行「哈希行锚点|URL」。
+# 锚点是 pkgs/<包>.nix 里「到 = 之前」的整行前缀（含缩进），update_one 按它 sed 替换。
 # $1 包名，$2 版本号（去掉 v 前缀），$3 上游原始 tag
-pkg_url() {
+pkg_assets() {
   case "$1" in
     bennu-bin)
-      printf 'https://github.com/nsjsv/Bennu/releases/download/%s/bennu-%s-x86_64.tar.xz\n' "$3" "$2"
+      printf '    outputHash|https://github.com/nsjsv/Bennu/releases/download/%s/bennu-%s-x86_64.tar.xz\n' "$3" "$2"
       ;;
     winc-bin)
-      printf 'https://github.com/DEEIX-AI/Winc/releases/download/%s/winc-%s-1-x86_64.pkg.tar.zst\n' "$3" "$2"
+      printf '    outputHash|https://github.com/DEEIX-AI/Winc/releases/download/%s/winc-%s-1-x86_64.pkg.tar.zst\n' "$3" "$2"
+      ;;
+    navop-bin)
+      printf '  outputHash_x86_64|https://github.com/feigeCode/navop/releases/download/v%s/navop_%s_amd64.deb\n' "$2" "$2"
+      printf '  outputHash_aarch64|https://github.com/feigeCode/navop/releases/download/v%s/navop_%s_arm64.deb\n' "$2" "$2"
       ;;
   esac
 }
@@ -34,7 +42,7 @@ update_one() {
   local pkg=$1
   local file=pkgs/$pkg.nix
 
-  local repo latest tag version current url sha
+  local repo latest tag version current anchor url sha found
   repo=$(pkg_repo "$pkg")
 
   latest=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest")
@@ -47,15 +55,23 @@ update_one() {
     return 0
   fi
 
-  url=$(pkg_url "$pkg" "$version" "$tag")
-  echo "$pkg: 下载 $url"
-  sha=$(curl -fsSL --max-time 600 "$url" | sha256sum | cut -d' ' -f1)
+  found=0
+  while IFS='|' read -r anchor url; do
+    [ -n "$anchor" ] || continue
+    found=1
+    echo "$pkg: 下载 $url"
+    sha=$(curl -fsSL --max-time 600 "$url" | sha256sum | cut -d' ' -f1)
+    sed -i "s|^${anchor} = \".*\";$|${anchor} = \"$sha\";|" "$file"
+    echo "$pkg: $(printf '%s' "$anchor" | tr -d ' ') sha256=$sha"
+  done < <(pkg_assets "$pkg" "$version" "$tag")
+
+  if [ "$found" -eq 0 ]; then
+    echo "$pkg: 没有资产定义（检查 pkg_assets）" >&2
+    return 3
+  fi
 
   sed -i "s|^  version = \".*\";$|  version = \"$version\";|" "$file"
-  sed -i "s|^    outputHash = \".*\";$|    outputHash = \"$sha\";|" "$file"
-
   echo "$pkg: $current -> $version"
-  echo "sha256: $sha"
 }
 
 targets=("$@")
