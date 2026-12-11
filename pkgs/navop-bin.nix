@@ -12,7 +12,6 @@
   binutils,
   libarchive,
   autoPatchelfHook,
-  makeWrapper,
   freetype,
   libglvnd,
   libxcb,
@@ -37,18 +36,8 @@ let
   isAarch64 = stdenv.hostPlatform.isAarch64;
   debArch = if isAarch64 then "arm64" else "amd64";
 
-  # 这些库不在 ELF 的 DT_NEEDED 里，是 wgpu / winit 运行时 dlopen 的：
-  #   libEGL.so.1 / libEGL.so（libglvnd 提供；wgpu 的 GLES 后端）
-  #   libwayland-client.so.0 / libwayland-egl.so.1（wayland 提供；Wayland 后端）
-  #   libvulkan.so.1（vulkan-loader 提供；arm64 二进制实测要 dlopen 它，x86_64 用不上，
-  #     但多一条 LD_LIBRARY_PATH 无副作用，两个架构统一处理）
-  # autoPatchelfHook 只按 DT_NEEDED 解析并写 RPATH，把它们放进 buildInputs 并不能让
-  # dlopen 找到 —— 必须经 LD_LIBRARY_PATH（见下面 postInstall 的 wrapProgram）。
-  dlopenLibs = [
-    libglvnd
-    vulkan-loader
-    wayland
-  ];
+  # dlopen 的库（wgpu / winit 运行时加载，不在 ELF 的 DT_NEEDED 里）放在
+  # derivation 的 runtimeDependencies 里写进 RPATH，见下面的注释。
 
   url = "https://github.com/feigeCode/navop/releases/download/v${version}/navop_${version}_${debArch}.deb";
 
@@ -108,7 +97,6 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     autoPatchelfHook
-    makeWrapper
     # deb 是 ar 归档（debian-binary + control.tar.zst + data.tar.zst），
     # stdenv 默认的 unpackPhase 不认 .deb，只能自己拆：ar 取成员、bsdtar 解 data.tar.zst。
     binutils
@@ -119,13 +107,26 @@ stdenv.mkDerivation {
   #   libfreetype / libxcb / libxkbcommon(-x11) / libudev 是 DT_NEEDED 直接要的，
   #   autoPatchelfHook 会把它们写进 RPATH（arm64 二进制 NEEDED 里多一条
   #   ld-linux-aarch64.so.1，由 stdenv 的 glibc 解析）。
-  #   dlopen 的那批见上面的 dlopenLibs（走 wrapper，不走 RPATH）。
   buildInputs = [
     freetype
     libxcb
     libxkbcommon
     udev
   ];
+
+  # 运行时 dlopen 的库（不在 DT_NEEDED 里，autoPatchelfHook 默认不会给它们写 RPATH）：
+  #   libEGL.so.1 / libEGL.so（libglvnd 提供；wgpu 的 GLES 后端）
+  #   libwayland-client.so.0 / libwayland-egl.so.1（wayland 提供；Wayland 后端）
+  #   libvulkan.so.1（vulkan-loader 提供；只有 arm64 的二进制 dlopen 它）
+  # 用 runtimeDependencies 写进 RPATH，而不是 makeWrapper 的 LD_LIBRARY_PATH：
+  # wrapper 会 exec 到 .navop-wrapped，navop 运行时 current_exe() 就指向那个 ELF，
+  # 它自动生成的 ~/.local/share/applications/navop.desktop 的 Exec 也会跟着指错；
+  # 写进 RPATH 后 bin/navop 保持为 ELF 本体，current_exe() 才是正确入口。
+  runtimeDependencies = [
+    libglvnd
+    wayland
+  ]
+  ++ lib.optionals isAarch64 [ vulkan-loader ];
 
   # 发行包的二进制已经 strip 过，再 strip 一遍只会报错
   dontStrip = true;
@@ -151,8 +152,6 @@ stdenv.mkDerivation {
   # 1. .desktop 里是裸 `navop`（依赖 PATH），改成 store 绝对路径（%U 参数保留）。
   # 2. 上游 deb 的图标目录名是笔误的 `hicolor/512x515/`，PNG 实际 512×512；
   #    按 PNG 头里的宽高重命名，否则 hicolor 主题按尺寸目录查找会找不到。
-  #    另外给二进制套 LD_LIBRARY_PATH wrapper，否则 dlopen 找不到
-  #    libEGL / libwayland-client / libvulkan，启动即失败。
   postInstall = ''
     for f in "$out"/share/applications/*.desktop; do
       [ -f "$f" ] && sed -i "s|^Exec=navop|Exec=$out/bin/navop|" "$f"
@@ -173,8 +172,6 @@ stdenv.mkDerivation {
         rmdir "$(dirname "$icon")" "$(dirname "$(dirname "$icon")")" 2>/dev/null || true
       fi
     done
-
-    wrapProgram "$out/bin/navop" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath dlopenLibs}"
   '';
 
   meta = {

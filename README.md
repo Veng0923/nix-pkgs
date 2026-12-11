@@ -127,6 +127,11 @@ navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
   + `nix flake update nix-pkgs`。
 - **桌面入口与图标已修正**：`.desktop` 的 `Exec=navop %U` 改写成 store 绝对路径；
   上游把 512 图标放在笔误的 `hicolor/512x515/` 目录里，构建时按 PNG 实际宽高重命名到 `512x512`。
+- **运行时会写用户级 desktop**：navop 启动后会注册文件关联，自己写
+  `~/.local/share/applications/navop.desktop`（Exec 跟随当前运行路径）并调 `update-desktop-database`。
+  包里的 dlopen 库（`libEGL` / wayland / arm64 的 `libvulkan`）通过 **RPATH** 提供、不用 wrapper，
+  所以 `bin/navop` 是 ELF 本体，它自动写出的 Exec 也是同一个 `$out/bin/navop`。
+  升级后 store 路径会变，运行一次新版 navop 即可刷新这个用户级文件；**不要手动编辑它**。
 - **不打包 appindicator**：AUR 的依赖表列了 `libappindicator` / `libayatana-appindicator`，
   但两个架构的二进制里都没有引用（系统托盘走纯 Rust 的 `ksni`，D-Bus StatusNotifierItem），
   所以这里不引入它们。
