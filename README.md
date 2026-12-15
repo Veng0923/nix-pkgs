@@ -10,6 +10,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `bennu-bin` | Bennu 文件管理器（Rust + Iced）的预编译发行包，照 AUR 的 `bennu-bin` 转写 |
 | `winc-bin` | Winc 代码编辑器（Rust + 自研 CPUI 工具包）的预编译发行包，照上游 release 的 Arch 包转写 |
 | `navop-bin` | Navop 一体化远程工作台（数据库 / SSH / SFTP / 终端 / 远程桌面 / 监控 / AI）的预编译发行包，照 AUR 的 `navop-bin` 转写；**x86_64 与 aarch64 双架构** |
+| `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
@@ -30,12 +31,12 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选 x86_64 / aarch64 的 deb，
-所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个 `navop-bin` 即可。
+`navop-bin` 与 `lamco-rdp-server-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+x86_64 / aarch64 的 deb，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 ## 单独构建
 
@@ -44,29 +45,32 @@ nix build .#bennu-bin      # 只构建这个包，比整机 build 快得多
 nix shell .#bennu-bin      # 临时试用
 nix build .#winc-bin
 nix build .#navop-bin      # 当前机器的架构
+nix build .#lamco-rdp-server-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`）：
 
 ```bash
-nix build .#packages.aarch64-linux.navop-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
+nix build .#packages.aarch64-linux.navop-bin
+nix build .#packages.aarch64-linux.lamco-rdp-server-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
 ```
 
 `bennu-bin` / `winc-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-三个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix` 与 `pkgs/navop-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+四个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix` 与 `pkgs/lamco-rdp-server-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
 不该再叠一层代理。需要代理时由调用方**注入**，优先级（变量按包分开、`no_proxy` 同表透传）：
 
 ```
-BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # bennu-bin
-WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # winc-bin
-NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # navop-bin
+BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # bennu-bin
+WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # winc-bin
+NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # navop-bin
+LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -78,7 +82,7 @@ NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -93,6 +97,7 @@ sudo nixos-rebuild switch --flake .#kvm \
 systemd.services.nix-daemon.environment.BENNU_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -102,6 +107,7 @@ bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 用代理
 bennu-bin.override { proxy = ""; }                          # 显式直连（与默认一致，写出来只为自证）
 winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }    # winc 同理
 navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
+lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
 ```
 
 ## winc-bin 备注
@@ -140,6 +146,31 @@ navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
   `xdg-desktop-portal`，字体由系统 fontconfig 提供，GPU 渲染要系统 `hardware.graphics` 的
   mesa / Vulkan 驱动；Oracle 支持要用户自备 Instant Client（`libclntsh`）。
 
+## lamco-rdp-server-bin 备注
+
+- **双架构**：上游每个 release 同时发 `lamco-rdp-server_<版本>-1_amd64.deb` 与 `_arm64.deb`，
+  包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住；`update.sh` 会一起重算。
+  sha256 与上游 release 的 `SHA256SUMS` 一致。
+- **许可证**：BUSL-1.1，nixpkgs 记为 unfree（`unfreeRedistributable`）——消费方的
+  `nixpkgs.config.allowUnfree` 必须为 `true`，否则在求值期就报错；单机自用属于其免费范围。
+- **包里内容**：`bin/lamco-rdp-server`、`bin/lamco-rdp-server-gui`、
+  `lib/systemd/user/app-io.lamco.rdp-server.{service,socket}`、`share/applications`、
+  `share/icons/hicolor/*`、metainfo。构建时把 unit 的 `ExecStart=/usr/bin/lamco-rdp-server`
+  与 desktop 的 `Exec=lamco-rdp-server-gui` 改成 store 绝对路径，并补上上游仓库里的
+  D-Bus 会话激活文件 `share/dbus-1/services/io.lamco.RdpServer.service`（deb 没带）。
+- **PAM 与 /etc 不打包**：deb 里的 `etc/pam.d/lamco-rdp-server` 是 Debian 的 `@include common-auth`
+  写法，NixOS 上不用它；由 NixOS 模块声明 `security.pam.services.lamco-rdp-server = {}` 生成
+  `/etc/pam.d/lamco-rdp-server`（服务名与二进制里写死的 `lamco-rdp-server` 一致）。
+- **运行时库**：DT_NEEDED 的 `libpam` / `libva`(-drm) / `libpipewire-0.3` / `libxkbcommon` /
+  `libstdc++` 由 autoPatchelfHook 写进 RPATH；dlopen 的 `libEGL`（libglvnd）、wayland、
+  `libopenh264`、vulkan-loader、libgbm、`libX11`/`libxcb`/`libXcursor`/`libXi`、`libdbus-1`
+  走 `runtimeDependencies`；`/run/opengl-driver/lib`（NVIDIA 的 `libcuda` / `libnvidia-encode`、
+  VA-API 驱动）走 `appendRunpaths`。不用 wrapper，`bin/lamco-rdp-server` 保持为 ELF 本体。
+- **软件 H.264 靠运行时加载的 OpenH264**：包里带的是 nixpkgs 的 `openh264`（走 RPATH）；
+  KVM 这类没有硬件 H.264 编码器的机器会回落到它，纯 CPU 编码。
+- **用户级状态不进包**：`~/.config/lamco-rdp-server/`（config.toml、首次启动自签的
+  cert.pem/key.pem）由服务端自己写；worker 用户级配置在 NixOS 的 `home/<用户>.nix` 或手工，不在这里。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -154,8 +185,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查三个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop 会更新两个架构的 sha256）
+./update.sh                                    # 自动查四个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
