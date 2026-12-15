@@ -2,15 +2,15 @@
 #
 # 用法：
 #   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin）
+#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin）
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行。
+# navop-bin / lamco-rdp-server-bin / shotori-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin)
 
 pkg_repo() {
   case "$1" in
@@ -18,6 +18,7 @@ pkg_repo() {
     winc-bin) echo "DEEIX-AI/Winc" ;;
     navop-bin) echo "feigeCode/navop" ;;
     lamco-rdp-server-bin) echo "lamco-admin/lamco-rdp-server" ;;
+    shotori-bin) echo "shotori-screenshot/shotori" ;;
   esac
 }
 
@@ -39,6 +40,10 @@ pkg_assets() {
     lamco-rdp-server-bin)
       printf '  outputHash_x86_64|https://github.com/lamco-admin/lamco-rdp-server/releases/download/v%s/lamco-rdp-server_%s-1_amd64.deb\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/lamco-admin/lamco-rdp-server/releases/download/v%s/lamco-rdp-server_%s-1_arm64.deb\n' "$2" "$2"
+      ;;
+    shotori-bin)
+      printf '  outputHash_x86_64|https://github.com/shotori-screenshot/shotori/releases/download/v%s/shotori-v%s-x86_64.tar.gz\n' "$2" "$2"
+      printf '  outputHash_aarch64|https://github.com/shotori-screenshot/shotori/releases/download/v%s/shotori-v%s-aarch64.tar.gz\n' "$2" "$2"
       ;;
   esac
 }

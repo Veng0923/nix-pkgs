@@ -11,13 +11,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `winc-bin` | Winc 代码编辑器（Rust + 自研 CPUI 工具包）的预编译发行包，照上游 release 的 Arch 包转写 |
 | `navop-bin` | Navop 一体化远程工作台（数据库 / SSH / SFTP / 终端 / 远程桌面 / 监控 / AI）的预编译发行包，照 AUR 的 `navop-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
+| `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin 含两个架构）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin 各含两个架构）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -31,12 +32,12 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin` 与 `lamco-rdp-server-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
-x86_64 / aarch64 的 deb，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
+`navop-bin`、`lamco-rdp-server-bin` 与 `shotori-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 ## 单独构建
 
@@ -46,21 +47,23 @@ nix shell .#bennu-bin      # 临时试用
 nix build .#winc-bin
 nix build .#navop-bin      # 当前机器的架构
 nix build .#lamco-rdp-server-bin
+nix build .#shotori-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
 nix build .#packages.aarch64-linux.lamco-rdp-server-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
+nix build .#packages.aarch64-linux.shotori-bin            # 同上
 ```
 
 `bennu-bin` / `winc-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-四个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix` 与 `pkgs/lamco-rdp-server-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+五个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix` 与 `pkgs/shotori-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -71,6 +74,7 @@ BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # winc-bin
 NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # navop-bin
 LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
+SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -82,7 +86,7 @@ LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -98,6 +102,7 @@ systemd.services.nix-daemon.environment.BENNU_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -108,6 +113,7 @@ bennu-bin.override { proxy = ""; }                          # 显式直连（与
 winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }    # winc 同理
 navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
 lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
+shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
 ```
 
 ## winc-bin 备注
@@ -171,6 +177,31 @@ lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-r
 - **用户级状态不进包**：`~/.config/lamco-rdp-server/`（config.toml、首次启动自签的
   cert.pem/key.pem）由服务端自己写；worker 用户级配置在 NixOS 的 `home/<用户>.nix` 或手工，不在这里。
 
+## shotori-bin 备注
+
+- **双架构**：上游每个 release 同时发 `shotori-v<版本>-x86_64.tar.gz` 与
+  `shotori-v<版本>-aarch64.tar.gz`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住
+  （与上游 release 的 `SHA256SUMS` 一致）；`update.sh` 会一起重算。
+- **包里内容**：`bin/shotori`（单一二进制，约 90MB，资源 / 托盘与通知图标已内嵌）、
+  `share/applications/shotori.desktop`、`share/icons/hicolor/*/apps/shotori.{svg,png}`、
+  `share/licenses/shotori/LICENSE`。构建时把 desktop 里裸的 `Exec=shotori tray` /
+  `Exec=shotori gui` 与 `TryExec=shotori` 改成 store 绝对路径。
+- **Wayland 专用**：要求支持 `zwlr-screencopy-v1` 与 `wlr-layer-shell-v1` 的合成器
+  （niri / Hyprland / sway / river / labwc / Wayfire / KWin / COSMIC）；GNOME Mutter 与 X11 不支持。
+- **运行时库**：DT_NEEDED 的 `libxcb` / `libxkbcommon`(-x11) / `libstdc++` / `libgcc_s`
+  以及 aarch64 多出的 `libfreetype` 由 autoPatchelfHook 写进 RPATH；dlopen 的 `libwayland-client` /
+  `libwayland-egl`、`libvulkan`、`libEGL`、`libdbus-1` 走 `runtimeDependencies`；
+  `/run/opengl-driver/lib`（Vulkan ICD / 驱动）走 `appendRunpaths`。不用 wrapper，
+  `bin/shotori` 保持为 ELF 本体。
+- **OCR 模型不进包**：内置的 PP-OCRv6 模型由「`shotori ocr --download`」或设置页首次使用时
+  下载到用户目录（约 31MB，SHA-256 校验），nixpkgs 里没有可预置的模型包；
+  Nix store 只读不影响写入 `$HOME`。
+- **可选组件不打包**：原生保存对话框要 `xdg-desktop-portal`（`export.auto_save = true` 时跳过），
+  通知要通知守护进程（mako / dunst / swaync 等，可选），GPU 渲染要系统 `hardware.graphics`
+  的 mesa / Vulkan 驱动，字体由系统 fontconfig 提供。
+- **别用应用内的自更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
+  + `nix flake update nix-pkgs`。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -185,8 +216,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查四个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server 会更新两个架构的 sha256）
+./update.sh                                    # 自动查五个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
