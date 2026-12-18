@@ -12,13 +12,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `navop-bin` | Navop 一体化远程工作台（数据库 / SSH / SFTP / 终端 / 远程桌面 / 监控 / AI）的预编译发行包，照 AUR 的 `navop-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
+| `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin 各含两个架构）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin 各含两个架构）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -32,11 +33,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin` 与 `shotori-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin` 与 `transom-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 ## 单独构建
@@ -48,22 +49,24 @@ nix build .#winc-bin
 nix build .#navop-bin      # 当前机器的架构
 nix build .#lamco-rdp-server-bin
 nix build .#shotori-bin
+nix build .#transom-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
 nix build .#packages.aarch64-linux.lamco-rdp-server-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
 nix build .#packages.aarch64-linux.shotori-bin            # 同上
+nix build .#packages.aarch64-linux.transom-bin            # 同上
 ```
 
 `bennu-bin` / `winc-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-五个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix` 与 `pkgs/shotori-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+六个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix` 与 `pkgs/transom-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -75,6 +78,7 @@ WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # navop-bin
 LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
 SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
+TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # transom-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -86,7 +90,7 @@ SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -103,6 +107,7 @@ systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -114,6 +119,7 @@ winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }    # winc 同理
 navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
 lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
 shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
+transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 同理
 ```
 
 ## winc-bin 备注
@@ -202,6 +208,21 @@ shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 
 - **别用应用内的自更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
   + `nix flake update nix-pkgs`。
 
+## transom-bin 备注
+
+- **双架构**：上游每个 release 同时发 `transom-linux-x86_64.AppImage` 与
+  `transom-linux-aarch64.AppImage`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住
+  （与上游 release 的 `SHA256SUMS.txt` 一致）；`update.sh` 会一起重算。
+- **AppImage 包装而不是解包重打包**：`appimageTools.wrapType2` 把 AppImage 解包后套一层
+  `buildFHSEnv`（bwrap）运行，FreeRDP 3 与 GTK 运行时用 AppImage 自带的那套（不依赖系统 FreeRDP，
+  也不依赖 `programs.appimage` 的 binfmt / `appimage-run`）。
+- **包里内容**：`bin/transom`（指向 bwrap 包装脚本）、
+  `share/applications/io.github.jm2.Transom.desktop`（`Exec` 改成 store 绝对路径，
+  保留 `.rdp` / `rdp://` 关联与 `StartupWMClass`）、`share/icons/hicolor/*/apps/io.github.jm2.Transom.{svg,png}`、
+  `share/mime/packages/io.github.jm2.Transom.xml`、`share/metainfo/`。AppDir 里那整棵 Adwaita 图标不搬。
+- **只做 RDP**，没有 VNC/SSH/SPICE，也没有插件；界面是 GTK4/libadwaita。
+- **目前是 0.1.x Alpha**（上游自己标的），发布节奏快；升级走 `update.sh` + `nix flake update nix-pkgs`。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -216,8 +237,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查五个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori 会更新两个架构的 sha256）
+./update.sh                                    # 自动查六个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
