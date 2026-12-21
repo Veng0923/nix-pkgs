@@ -14,13 +14,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
 | `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Arch 包转写 |
+| `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -34,11 +35,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin` 与 `transom-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin` 与 `kuku-remote-lite-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 ## 单独构建
@@ -52,23 +53,25 @@ nix build .#lamco-rdp-server-bin
 nix build .#shotori-bin
 nix build .#transom-bin
 nix build .#openxplorer-bin
+nix build .#kuku-remote-lite-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
 nix build .#packages.aarch64-linux.lamco-rdp-server-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
 nix build .#packages.aarch64-linux.shotori-bin            # 同上
 nix build .#packages.aarch64-linux.transom-bin            # 同上
+nix build .#packages.aarch64-linux.kuku-remote-lite-bin        # 同上
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-七个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix` 与 `pkgs/openxplorer-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+八个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix` 与 `pkgs/kuku-remote-lite-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -82,6 +85,7 @@ LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
 SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
 TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # transom-bin
 OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # openxplorer-bin
+KUKU_REMOTE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # kuku-remote-lite-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -93,7 +97,7 @@ OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -112,6 +116,7 @@ systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:10
 systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENXPLORER_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.KUKU_REMOTE_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -125,6 +130,7 @@ lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-r
 shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
 transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 同理
 openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplorer 同理
+kuku-remote-lite-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # kuku-remote-lite 同理
 ```
 
 ## winc-bin 备注
@@ -287,6 +293,40 @@ openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplo
   需要系统 profile 合并 `share` / `lib/systemd/user-environment-generators` 后并在设置里手动开启。
 - **许可证**：AGPL-3.0-only（自由软件，非 unfree）。
 
+## kuku-remote-lite-bin 备注
+
+- **双架构**：上游每个 release 同时发 `KuKu-Remote-Lite-linux-amd64.deb` 与
+  `KuKu-Remote-Lite-linux-arm64.deb`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住
+  （与上游 release 的 `SHA256SUMS.txt` 一致）；`update.sh` 会一起重算。
+- **Lite 版**：纯 CPU 渲染（cpui）的轻量版本，不依赖 GTK / WebKitGTK，既是主控也是被控端；
+  上游标准版（Tauri 2 + GTK 3 / WebKitGTK）没有收进本仓库。
+- **包里内容**：`bin/kuku-remote-lite`（单一 ELF，资源与界面已内嵌）、
+  `share/applications/kuku-remote-lite.desktop`、
+  `share/icons/hicolor/128x128/apps/kuku-remote-lite.png`、
+  `share/icons/hicolor/scalable/apps/kuku-remote-lite.svg`。
+  构建时把 desktop 里 Debian 的 `Exec=/usr/bin/kuku-remote-lite` 改成 store 绝对路径
+  （`Icon` / `StartupWMClass` / `Categories` 原样保留）。
+- **只打包桌面客户端**：上游 install.sh 还会另装静态的 `kuku-remote-agent`（无头服务器守护进程）
+  与独立的 `kuku` CLI，它们不在 Debian 包里，因此本包只包含 Lite 客户端本身。
+- **运行时库**：DT_NEEDED 只有 `libstdc++` / `libgcc_s` / glibc，由 autoPatchelfHook 写进 RPATH；
+  二进制保持为 ELF 本体（上游会按 `current_exe` 定位自身，因此不用 wrapper）。
+  dlopen 的 `libfontconfig` / `libpipewire-0.3` / `libva`(-drm) /
+  `libavcodec`/`libavutil`（包内带 nixpkgs 的 `ffmpeg_8`，soname 与二进制搜索的 62/60 匹配） /
+  `libwayland-client` / `libEGL` / `libGLESv2` / `libgbm` / `libX11`(-xcb) / `libxcb` /
+  `libXext` / `libXfixes` / `libXcursor` / `libXi` / `libXtst` / `libxkbcommon`(-x11) /
+  `libei` / `libopus` / `libpcsclite` 走 `runtimeDependencies`；
+  `/run/opengl-driver/lib`（NVIDIA 的 `libcuda` / `libnvidia-encode`、VA-API 驱动）走
+  `appendRunpaths`。
+- **Wayland 与 X11**：Wayland 桌面采集 / 输入走 `xdg-desktop-portal` 的 ScreenCast 与
+  RemoteDesktop（pipewire + libei）；X11 走 X11 采集与 XTest，运行时库已在闭包里。
+- **可选组件不打包**：无头服务器守护进程 `kuku-remote-agent` 与独立 `kuku` CLI 不在 deb 里；
+  屏幕采集 / 输入的 xdg-desktop-portal 后端、通知、字体、GPU 驱动由系统提供；
+  剪贴板需要系统 `wl-clipboard`（Wayland）或 `xclip` / `xsel`（X11）；
+  智能卡 PIV 功能需要系统 pcscd，远程音频虚拟麦克风需要 PulseAudio / pipewire-pulse 的
+  `pactl` / `pacat`。
+- **别用应用内自动更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
+  + `nix flake update nix-pkgs`。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -301,8 +341,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查七个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom 会更新两个架构的 sha256）
+./update.sh                                    # 自动查八个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```

@@ -2,16 +2,16 @@
 #
 # 用法：
 #   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin）
+#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin）
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin)
 
 pkg_repo() {
   case "$1" in
@@ -22,6 +22,7 @@ pkg_repo() {
     shotori-bin) echo "shotori-screenshot/shotori" ;;
     transom-bin) echo "jm2/transom" ;;
     openxplorer-bin) echo "AKolenda/openxplorer" ;;
+    kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
   esac
 }
 
@@ -54,6 +55,10 @@ pkg_assets() {
       ;;
     openxplorer-bin)
       printf '    outputHash|https://github.com/AKolenda/openxplorer/releases/download/%s/openxplorer-%s-1-x86_64.pkg.tar.zst\n' "$3" "$2"
+      ;;
+    kuku-remote-lite-bin)
+      printf '  outputHash_x86_64|https://github.com/kukuvm/kuku-remote/releases/download/%s/KuKu-Remote-Lite-linux-amd64.deb\n' "$3"
+      printf '  outputHash_aarch64|https://github.com/kukuvm/kuku-remote/releases/download/%s/KuKu-Remote-Lite-linux-arm64.deb\n' "$3"
       ;;
   esac
 }
