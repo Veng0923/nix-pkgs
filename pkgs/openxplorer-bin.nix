@@ -30,7 +30,7 @@
   proxy ? "",
 }:
 let
-  version = "2.1.6";
+  version = "2.1.7";
 
   url = "https://github.com/AKolenda/openxplorer/releases/download/v${version}/openxplorer-${version}-1-x86_64.pkg.tar.zst";
 
@@ -52,7 +52,7 @@ let
     outputHashMode = "flat"; # $out 就是那个 .pkg.tar.zst 本体
     outputHashAlgo = "sha256";
     # 上游 release 资产的 sha256（由 update.sh 下载重算核对）
-    outputHash = "7f75258bafb5cc55e2cac22c60ae1d4aca550af1479282513783e333548646d5";
+    outputHash = "3bb81f4380d848a52bbb715eaa40b11746523bb54693299e6e497c01fb5920f7";
 
     nativeBuildInputs = [ curl ];
     # 沙箱里没有 /etc/ssl，curl 得显式指向 CA 包
