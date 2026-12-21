@@ -11,7 +11,12 @@
   cacert,
   autoPatchelfHook,
   dbus,
+  fontconfig,
   freetype,
+  glib,
+  gtk4,
+  gtk4-layer-shell,
+  harfbuzz,
   libglvnd,
   libxcb,
   libxkbcommon,
@@ -24,12 +29,12 @@
   proxy ? "",
 }:
 let
-  version = "0.20.1";
+  version = "0.21.2";
 
   # 上游每个 release 的两个架构资产，sha256 分别钉住（值与上游 SHA256SUMS 一致）。
   # 这两行是 update.sh 的固定锚点，改格式前先看 update.sh。
-  outputHash_x86_64 = "0fc666f43ef66fc50ec9ee383a820d7eb37a51d58a3fd93581377a7d0515c1cb";
-  outputHash_aarch64 = "61a69c5052c1d5376b26b78a3fa2fc004076a9b3050bc9a00d1863271e969055";
+  outputHash_x86_64 = "1833d747c0d625ac463ff122c6c874c85f45a0f99180b4926cb1f2543ed10ad5";
+  outputHash_aarch64 = "0218905365467897912769d727b2a05f9785ebb9083a053a13880957961f8473";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
   tarArch = if isAarch64 then "aarch64" else "x86_64";
@@ -99,11 +104,18 @@ stdenv.mkDerivation {
   ];
 
   # 依赖表取自 AUR PKGBUILD 的 depends 与 ELF 实测：
-  #   x86_64 NEEDED：libstdc++ / libxcb / libxkbcommon / libxkbcommon-x11 / libgcc_s / libm / libc；
+  #   基础 NEEDED：libstdc++ / libxcb / libxkbcommon / libxkbcommon-x11 / libgcc_s / libm / libc；
+  #   0.21 起改用 GTK4 界面，新增 libgtk-4 / libgtk4-layer-shell / glib / pango /
+  #   cairo / graphene / harfbuzz / fontconfig（gtk4 会传递其中多数，显式列出更稳）；
   #   aarch64 多一条 libfreetype.so.6（x86_64 里没有，freetype 对两边都无副作用）。
   # autoPatchelfHook 会把它们写进 RPATH。
   buildInputs = [
+    fontconfig
     freetype
+    glib
+    gtk4
+    gtk4-layer-shell
+    harfbuzz
     libxcb
     libxkbcommon
     stdenv.cc.cc.lib
