@@ -13,13 +13,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
+| `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Arch 包转写 |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin 各含两个架构）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -33,7 +34,7 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
@@ -50,6 +51,7 @@ nix build .#navop-bin      # 当前机器的架构
 nix build .#lamco-rdp-server-bin
 nix build .#shotori-bin
 nix build .#transom-bin
+nix build .#openxplorer-bin
 ```
 
 aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`）：
@@ -61,12 +63,12 @@ nix build .#packages.aarch64-linux.shotori-bin            # 同上
 nix build .#packages.aarch64-linux.transom-bin            # 同上
 ```
 
-`bennu-bin` / `winc-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
+`bennu-bin` / `winc-bin` / `openxplorer-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-六个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix` 与 `pkgs/transom-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+七个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix` 与 `pkgs/openxplorer-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -79,6 +81,7 @@ NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
 SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
 TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # transom-bin
+OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # openxplorer-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -90,7 +93,7 @@ TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -108,6 +111,7 @@ systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.OPENXPLORER_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -120,6 +124,7 @@ navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
 lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
 shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
 transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 同理
+openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplorer 同理
 ```
 
 ## winc-bin 备注
@@ -146,10 +151,15 @@ transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 
 - **桌面入口与图标已修正**：`.desktop` 的 `Exec=navop %U` 改写成 store 绝对路径；
   上游把 512 图标放在笔误的 `hicolor/512x515/` 目录里，构建时按 PNG 实际宽高重命名到 `512x512`。
 - **运行时会写用户级 desktop**：navop 启动后会注册文件关联，自己写
-  `~/.local/share/applications/navop.desktop`（Exec 跟随当前运行路径）并调 `update-desktop-database`。
+  `~/.local/share/applications/navop.desktop` 并调 `update-desktop-database`。
+  上游二进制原本会把内嵌 desktop 模板的 `Exec=` 行替换成 `current_exe()`（带版本号的 store 路径），
+  升级 / GC 后用户级文件仍指向旧路径、又优先于系统级 desktop，导致应用菜单打不开。
+  构建时已改写内嵌模板，让用户级 desktop 的 `Exec` 保持裸 `navop`（从 `PATH` 启动当前版本）；
+  包内的 `share/applications/navop.desktop` 仍是 store 绝对路径，由系统 profile 更新。
   包里的 dlopen 库（`libEGL` / wayland / arm64 的 `libvulkan`）通过 **RPATH** 提供、不用 wrapper，
-  所以 `bin/navop` 是 ELF 本体，它自动写出的 Exec 也是同一个 `$out/bin/navop`。
-  升级后 store 路径会变，运行一次新版 navop 即可刷新这个用户级文件；**不要手动编辑它**。
+  所以 `bin/navop` 保持为 ELF 本体。
+  从旧版升级后，如果 `~/.local/share/applications/navop.desktop` 还是旧的 store 路径，
+  先手动跑一次新版 `navop`（或删掉该文件）即可刷新；之后升级不再需要处理。
 - **不打包 appindicator**：AUR 的依赖表列了 `libappindicator` / `libayatana-appindicator`，
   但两个架构的二进制里都没有引用（系统托盘走纯 Rust 的 `ksni`，D-Bus StatusNotifierItem），
   所以这里不引入它们。
@@ -223,6 +233,60 @@ transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 
 - **只做 RDP**，没有 VNC/SSH/SPICE，也没有插件；界面是 GTK4/libadwaita。
 - **目前是 0.1.x Alpha**（上游自己标的），发布节奏快；升级走 `update.sh` + `nix flake update nix-pkgs`。
 
+## openxplorer-bin 备注
+
+- **单架构**：上游每个 release 只发 x86_64 的 Arch 包（`openxplorer-<版本>-1-x86_64.pkg.tar.zst`，
+  另有 deb / rpm / AppImage / Flatpak，本仓库取 FHS 布局的 Arch 包），所以只有
+  `packages.x86_64-linux.openxplorer-bin`，没有 aarch64 入口。
+- **包里内容**：`bin/openxplorer`（GTK 4 主程序，约 34MB）、`bin/openxplorer-mount-share`（SMB
+  持久挂载助手）、`bin/winspace` 与 `bin/winspace-mount-share`（上游兼容旧命令的符号链接）、
+  `libexec/openxplorer-admin-delete`（管理员永久删除助手，见下）、
+  `lib/systemd/user-environment-generators/60-openxplorer-file-dialogs`、
+  `share/applications/io.winspace.Development.desktop`、
+  `share/dbus-1/services/io.winspace.Development.service`、
+  `share/xdg-desktop-portal/portals/io.winspace.Development.portal`、
+  `share/polkit-1/actions/io.winspace.Development.policy`、hicolor 图标、metainfo、
+  14 种语言的 `.mo` 翻译，以及上游随包携带的许可证（`share/licenses/openxplorer`，含
+  Rust 依赖的许可证）。
+- **路径改写**：desktop 里所有裸 `Exec=openxplorer` / `TryExec=openxplorer` 改成 store 绝对路径；
+  D-Bus 会话激活文件的 `Exec=/usr/bin/openxplorer` 改成 store 绝对路径；polkit action 的
+  `org.freedesktop.policykit.exec.path` 从 `/usr/libexec/openxplorer/openxplorer-admin-delete`
+  改成 `$out/libexec/openxplorer-admin-delete`（见下一项）。
+- **管理员删除助手与 polkit**：主程序用 `current_exe()` 找 `openxplorer-admin-delete`，候选路径是
+  `<prefix>/libexec/<程序文件名>/openxplorer-admin-delete` 和 `<prefix>/libexec/openxplorer-admin-delete`。
+  `wrapGAppsHook4` 包装后实际可执行文件叫 `.openxplorer-wrapped`，第一候选不再匹配，所以包定义把助手从
+  上游的 `libexec/openxplorer/` 挪到 `libexec/` 下（第二候选），并同步改写 polkit action 的 exec.path。
+  要让 `admin://` 下「永久删除整个文件夹」可用，消费方需要 `security.polkit.enable = true`、把本包放进
+  `environment.systemPackages`（polkit action 经系统 profile 的 `share/polkit-1/actions` 可见），并且
+  `pkexec` 在 PATH 上（NixOS 的 polkit 提供）。
+- **运行时库与 wrapper**：DT_NEEDED 的 `libgtk-4` / `libpango` / `libgdk_pixbuf` / `libcairo` /
+  `libgraphene` / `libgio` / `libgobject` / `libglib` / `libgstpbutils` / `libgstreamer` /
+  `libsoup-3` / `libsqlite3` / `libgcc_s` / `libm` / `libc` 由 autoPatchelfHook 写进 RPATH；
+  GSettings schema、gdk-pixbuf loader、GIO 模块（dconf 与 gvfs）与 GStreamer 插件路径由
+  `wrapGAppsHook4` 生成的包装器补齐（`bin/openxplorer` 是包装器，实际 ELF 是
+  `bin/.openxplorer-wrapped`）；`gvfs` 已作为依赖打进运行时闭包，wrapper 的 `XDG_DATA_DIRS`
+  也带上 `${gvfs}/share`。NixOS 侧要让 `smb://` / 回收站 / 设备列表正常工作，仍需
+  `services.gvfs.enable = true`（由它接线 gvfsd 的 D-Bus 服务与 systemd 单元）。
+- **别用应用内的自更新 / 检查更新装包**：主程序按可执行文件路径判断安装方式，`/nix/store/...`
+  会被认成 `Unpackaged`，走不到 Debian 包的 `/opt/openxplorer` 自更新分支；包里也没有 Debian 的
+  `openxplorer-install-update` 助手。应用会提示用系统包管理器或 GitHub Releases。升级走 `update.sh`
+  + `nix flake update nix-pkgs`。
+- **两个上游硬编码 `/usr/bin` 的功能在 NixOS 上不可用**（可选功能，不影响主程序浏览文件）：
+  - 「Show in folder」集成（`org.freedesktop.FileManager1`）：启用时写入的 D-Bus 服务文件与
+    autostart 条目里硬编码 `Exec=/usr/bin/winspace --filemanager-service`，NixOS 没有该路径。
+  - 「Set up network mount (SMB)」持久挂载助手：界面给出的命令硬编码
+    `sudo /usr/bin/openxplorer-mount-share ...`，助手自身又调用 `/usr/bin/systemctl` 与 `/usr/bin/getent`；
+    NixOS 上这些路径都不存在。`openxplorer-mount-share --help` 能跑，但按它建 systemd 单元的方式不适用。
+    通过 GVfs 浏览 SMB 共享不依赖这个助手（装 `gvfs` 等即可）。
+- **可选组件不打包**：手机（MTP）等要系统 gvfs 的对应后端并启用 `services.gvfs.enable`，记住 SMB 密码要
+  Secret Service（gnome-keyring / keepassxc），设为默认文件管理器要 `xdg-utils`，终端要桌面终端，
+  压缩包管理器要 `file-roller`，Share 的邮件 portal 要 `xdg-desktop-portal-gtk`，Details 里的音视频要
+  GStreamer 的 base / good 插件包（包内只带 `gst-plugins-base`，`gst-plugins-good` 等需系统另装）；
+  字体由系统 fontconfig 提供。Open and Save dialogs 的 opt-in 依赖
+  `share/xdg-desktop-portal/portals/io.winspace.Development.portal` 与 systemd 用户环境生成器，
+  需要系统 profile 合并 `share` / `lib/systemd/user-environment-generators` 后并在设置里手动开启。
+- **许可证**：AGPL-3.0-only（自由软件，非 unfree）。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -237,7 +301,7 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查六个包的最新 release、重算 sha256
+./update.sh                                    # 自动查七个包的最新 release、重算 sha256
 ./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交

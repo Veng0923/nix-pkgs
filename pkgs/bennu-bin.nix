@@ -14,6 +14,7 @@
   dav1d,
   fontconfig,
   glib,
+  gvfs,
   libjpeg_turbo,
   libnotify,
   libx11,
@@ -118,12 +119,18 @@ stdenv.mkDerivation {
   #   dlopenLibs（靠 wrapper 的 LD_LIBRARY_PATH，不靠 RPATH）。
   # libjpeg 要开 JPEG8：上游按 v8 ABI 编译（libjpeg.so.8），而 nixpkgs 的 libjpeg_turbo
   # 默认出 libjpeg.so.62，不开的话 bennu-decoder 起不来、预览全废。
+  #
+  # gvfs：对应 Arch 的 gvfs-smb（nixpkgs 没有拆成独立包，gvfs 默认带 Samba 后端，
+  # 提供 gvfsd-smb / gvfsd-smb-browse 与 smb.mount）。bennu 通过 GIO 挂载 smb://，
+  # 必须让 GLib 找到 gvfs 的 GIO 模块（libgvfsdbus.so）和 D-Bus/挂载定义，
+  # 所以下面 postInstall 的 wrapper 会补 GIO_EXTRA_MODULES 与 XDG_DATA_DIRS。
   buildInputs = [
     acl
     alsa-lib
     dav1d
     fontconfig
     glib
+    gvfs
     (libjpeg_turbo.override { enableJpeg8 = true; })
     libnotify
     libx11
@@ -147,8 +154,12 @@ stdenv.mkDerivation {
 
   # dbus 服务与 systemd 用户单元里写死了 Arch 的 /usr 前缀（/usr/bin/bennu、
   # /usr/lib/bennu/bennu-searchd），NixOS 上没有 /usr，改成 store 路径。
-  # 另外给每个可执行文件套一层 LD_LIBRARY_PATH 的 wrapper，否则 dlopen 找不到
-  # libwayland-client，启动即 panic：WaylandError(Connection(NoWaylandLib))。
+  # 另外给每个可执行文件套一层 wrapper：
+  #   - LD_LIBRARY_PATH：否则 dlopen 找不到 libwayland-client，启动即 panic：
+  #     WaylandError(Connection(NoWaylandLib))；
+  #   - GIO_EXTRA_MODULES：让 GLib 加载 gvfs 的 libgvfsdbus.so，smb:// 才能走 gvfs；
+  #   - XDG_DATA_DIRS：让 gvfsd 能找到 gvfs 自带的 D-Bus 服务文件和 /gvfs/mounts/*.mount。
+  # 若系统级服务没开，NixOS 侧还需要 `services.gvfs.enable = true`（dbus/systemd 接线）。
   postInstall = ''
     find $out/share/dbus-1 $out/lib/systemd -name '*.service' -exec \
       sed -i -e "s|/usr/bin/bennu|$out/bin/bennu|g" \
@@ -156,7 +167,10 @@ stdenv.mkDerivation {
 
     for exe in "$out"/bin/* "$out"/lib/bennu/*; do
       if [ -f "$exe" ] && [ -x "$exe" ]; then
-        wrapProgram "$exe" --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath dlopenLibs}"
+        wrapProgram "$exe" \
+          --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath dlopenLibs}" \
+          --prefix GIO_EXTRA_MODULES : "${gvfs}/lib/gio/modules" \
+          --prefix XDG_DATA_DIRS : "${gvfs}/share"
       fi
     done
   '';
