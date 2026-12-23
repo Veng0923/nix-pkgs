@@ -2,18 +2,18 @@
 #
 # 用法：
 #   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / clion-bin）
+#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin）
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin clion-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin clion-bin)
 
 pkg_repo() {
   case "$1" in
@@ -26,6 +26,7 @@ pkg_repo() {
     openxplorer-bin) echo "AKolenda/openxplorer" ;;
     kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
     openidea-bin) echo "l0ng-ai/openidea" ;;
+    plinth-bin) echo "DEEIX-AI/plinth" ;;
     # 非 GitHub：update_one 见到 jetbrains/ 前缀就去查 JetBrains 的 release 接口
     clion-bin) echo "jetbrains/CL" ;;
   esac
@@ -70,6 +71,10 @@ pkg_assets() {
     openidea-bin)
       printf '  outputHash_x86_64|https://github.com/l0ng-ai/openidea/releases/download/v%s/OpenIDEA_%s_amd64.deb\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/l0ng-ai/openidea/releases/download/v%s/OpenIDEA_%s_arm64.deb\n' "$2" "$2"
+      ;;
+    plinth-bin)
+      printf '  outputHash_x86_64|https://github.com/DEEIX-AI/plinth/releases/download/v%s/plinth-%s-1-x86_64.pkg.tar.zst\n' "$2" "$2"
+      printf '  outputHash_aarch64|https://github.com/DEEIX-AI/plinth/releases/download/v%s/plinth-%s-1-aarch64.pkg.tar.zst\n' "$2" "$2"
       ;;
     clion-bin)
       printf '  outputHash_x86_64|https://download.jetbrains.com/cpp/CLion-%s.tar.gz|https://download.jetbrains.com/cpp/CLion-%s.tar.gz.sha256\n' "$2" "$2"

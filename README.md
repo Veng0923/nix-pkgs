@@ -16,6 +16,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Arch 包转写 |
 | `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `openidea-bin` | OpenIDEA（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 IDE，IntelliJ IDEA 风格键位与工具窗口，Apache-2.0）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
+| `plinth-bin` | Plinth（纯 Rust 写、无 WebView 的本地优先 Markdown 编辑器，GPL-3.0-or-later）的预编译发行包，照上游 release 的 Arch 包转写；**x86_64 与 aarch64 双架构** |
 | `clion-bin` | CLion（JetBrains 的 C/C++ IDE，**unfree**）的官方 Linux tarball 预编译包：nixpkgs 的 `clion` 卡在 2026.2.4.1 且被标 knownVulnerabilities（CVE-2026-111497 / CVE-2026-114938），这里直接取最新 2026.3.x，**保留 tarball 自带的 JBR 与 .NET runtime**（修复就在这两者里）；**x86_64 与 aarch64 双架构** |
 
 ## 结构
@@ -23,7 +24,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / clion-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -37,11 +38,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`clion-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`clion-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin` 与 `clion-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin` 与 `clion-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 **unfree 提示**：`clion-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
@@ -60,10 +61,11 @@ nix build .#transom-bin
 nix build .#openxplorer-bin
 nix build .#kuku-remote-lite-bin
 nix build .#openidea-bin
+nix build .#plinth-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree，必须带这两个
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.clion-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.clion-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -72,6 +74,7 @@ nix build .#packages.aarch64-linux.shotori-bin            # 同上
 nix build .#packages.aarch64-linux.transom-bin            # 同上
 nix build .#packages.aarch64-linux.kuku-remote-lite-bin        # 同上
 nix build .#packages.aarch64-linux.openidea-bin             # 同上
+nix build .#packages.aarch64-linux.plinth-bin              # 同上
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 同上（unfree）
 ```
 
@@ -79,10 +82,10 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 
 
 ## 下载代理
 
-九个 `-bin` 包的发布包都在 GitHub Releases 上、国内直连不通；
+`bennu-bin` … `plinth-bin` 这十个的发布包都在 GitHub Releases 上、国内直连不通；
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix` 与 `pkgs/clion-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix` 与 `pkgs/clion-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -98,6 +101,7 @@ TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # openxplorer-bin
 KUKU_REMOTE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # kuku-remote-lite-bin
 OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # openidea-bin
+PLINTH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # plinth-bin
 CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clion-bin
 ```
 
@@ -110,7 +114,7 @@ CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / CLION_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / CLION_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -131,6 +135,7 @@ systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080
 systemd.services.nix-daemon.environment.OPENXPLORER_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.KUKU_REMOTE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENIDEA_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.PLINTH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
 ```
 
@@ -147,6 +152,7 @@ transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 
 openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplorer 同理
 kuku-remote-lite-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # kuku-remote-lite 同理
 openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # openidea 同理
+plinth-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # plinth 同理
 clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # clion 同理（但直连 CN CDN 更快，见备注）
 ```
 
@@ -373,6 +379,38 @@ clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # cli
   （`gst-plugins-good` / `bad` / `libav` 等）与 GPU 驱动。
 - **许可证**：Apache-2.0（自由软件，非 unfree）。
 
+## plinth-bin 备注
+
+- **双架构**：上游每个 release 同时发 `plinth-<版本>-1-x86_64.pkg.tar.zst` 与
+  `plinth-<版本>-1-aarch64.pkg.tar.zst`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256
+  各自钉住（与上游 `SHA256SUMS` 一致）；`update.sh` 会一起重算。
+  （上游另有 deb / rpm / AppImage，本仓库取 FHS 布局的 Arch 包。）
+- **包里内容**：`bin/plinth`（纯 Rust 主程序，约 24MB，资源与字体排版/渲染全内嵌，无 WebView）、
+  `bin/plinth-pty`（内置终端的辅助进程，主程序按 `current_exe` 在**同目录**查找它，所以这里
+  不套 wrapper，保持 `bin/plinth` 为 ELF 本体）、
+  `share/applications/plinth.desktop`、`share/applications/plinth-url-handler.desktop`
+  （`plinth://` scheme）、`share/icons/hicolor/256x256/apps/plinth.png`、
+  `share/licenses/plinth/{LICENSE,NOTICE}`，以及
+  `share/plinth/file-manager/`（`configure` 脚本 + Dolphin 服务菜单 / Nemo 动作模板）。
+- **路径改写**：desktop、Dolphin 服务菜单与 Nemo 动作模板里的裸 `Exec=plinth` 改成 store
+  绝对路径，`%F` / `%u` / `%P` 参数原样保留；`Icon` / `MimeType` / `StartupWMClass` 不动。
+- **文件管理器集成按用户开启**：主 desktop 由系统 profile 注册；Dolphin / Nemo 的右键菜单需要
+  每个用户自己跑一次（例如通过系统 profile：
+  `/run/current-system/sw/share/plinth/file-manager/configure enable dolphin files`，
+  也可直接调用 store 里的脚本；Nemo 还支持 `folders` / `current-folder` / `all`）。脚本在
+  `~/.local/share` 下建软链指向 store 里已改好绝对路径的模板，降级/卸载时可用 `disable` 取消。
+- **运行时库**：DT_NEEDED 只有 glibc 与 `libgcc_s`（`plinth-pty` 另需 glibc 里的 `libutil`），
+  由 autoPatchelfHook 写进 RPATH；dlopen 的 `libfontconfig` / `libX11`(-xcb) / `libxcb` /
+  `libXcursor` / `libXi` / `libXrandr` / `libxkbcommon`(-x11) / `libwayland-client` 走
+  `runtimeDependencies` 写进 RPATH。纯 CPU 渲染，不依赖 GTK / WebKitGTK / GL / Vulkan。
+- **别用应用内的检查更新 / 自动更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
+  + `nix flake update nix-pkgs`。
+- **可选组件不打包**：字体由系统 fontconfig 提供（上游 Debian 包依赖 `fonts-dejavu-core`，
+  建议系统装 DejaVu / Noto 字体）；内置终端需要系统有可用 shell（`/etc/shells` 或 `$SHELL`），
+  Git 集成要 `git`，打开外链/目录要 `xdg-utils`，原生文件对话框要 `xdg-desktop-portal`，
+  预览外部格式（PDF / DOCX 等）的辅助工具由上游或用户自备。
+- **许可证**：GPL-3.0-or-later（自由软件，非 unfree；早期版本曾为 Apache-2.0，见包内 NOTICE）。
+
 ## clion-bin 备注
 
 - **为什么自己打包**：nixpkgs 的 `clion` 只有 2026.2.4.1，且被标了两个 `knownVulnerabilities`：
@@ -453,8 +491,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查十个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / clion 会更新两个架构的 sha256）
+./update.sh                                    # 自动查十一个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / clion 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
