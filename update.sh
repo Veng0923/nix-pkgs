@@ -2,16 +2,18 @@
 #
 # 用法：
 #   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin）
+#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / clion-bin）
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
+# clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
+# 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin clion-bin)
 
 pkg_repo() {
   case "$1" in
@@ -24,11 +26,15 @@ pkg_repo() {
     openxplorer-bin) echo "AKolenda/openxplorer" ;;
     kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
     openidea-bin) echo "l0ng-ai/openidea" ;;
+    # 非 GitHub：update_one 见到 jetbrains/ 前缀就去查 JetBrains 的 release 接口
+    clion-bin) echo "jetbrains/CL" ;;
   esac
 }
 
-# 每个包的一组下载资产：每行「哈希行锚点|URL」。
+# 每个包的一组下载资产：每行「哈希行锚点|URL|校验和文件 URL（可选）」。
 # 锚点是 pkgs/<包>.nix 里「到 = 之前」的整行前缀（含缩进），update_one 按它 sed 替换。
+# 第三列非空时不下载 URL 本体（上游在旁边放了 .sha256 文件，例如 clion-bin 的 2.1GB tarball），
+# 直接读那个文件里的 hex；为空则照旧下载 URL 全量算 sha256。
 # $1 包名，$2 版本号（去掉 v 前缀），$3 上游原始 tag
 pkg_assets() {
   case "$1" in
@@ -65,6 +71,10 @@ pkg_assets() {
       printf '  outputHash_x86_64|https://github.com/l0ng-ai/openidea/releases/download/v%s/OpenIDEA_%s_amd64.deb\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/l0ng-ai/openidea/releases/download/v%s/OpenIDEA_%s_arm64.deb\n' "$2" "$2"
       ;;
+    clion-bin)
+      printf '  outputHash_x86_64|https://download.jetbrains.com/cpp/CLion-%s.tar.gz|https://download.jetbrains.com/cpp/CLion-%s.tar.gz.sha256\n' "$2" "$2"
+      printf '  outputHash_aarch64|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz.sha256\n' "$2" "$2"
+      ;;
   esac
 }
 
@@ -75,9 +85,21 @@ update_one() {
   local repo latest tag version current anchor url sha found
   repo=$(pkg_repo "$pkg")
 
-  latest=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest")
-  tag=$(printf '%s' "$latest" | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')
-  version=${tag#v}
+  case "$repo" in
+    jetbrains/*)
+      # 取该产品最新正式 release 的版本号（type=release 不含 EAP）；没有 tag，version 直接用
+      local code=${repo#jetbrains/}
+      tag=""
+      version=$(curl -fsSL --max-time 30 \
+        "https://data.services.jetbrains.com/products/releases?code=$code&type=release&latest=true" \
+        | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]][0]["version"])' "$code")
+      ;;
+    *)
+      latest=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest")
+      tag=$(printf '%s' "$latest" | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')
+      version=${tag#v}
+      ;;
+  esac
 
   current=$(sed -n 's/^  version = "\(.*\)";$/\1/p' "$file")
   if [ "$version" = "$current" ]; then
@@ -86,11 +108,16 @@ update_one() {
   fi
 
   found=0
-  while IFS='|' read -r anchor url; do
+  while IFS='|' read -r anchor url shaurl; do
     [ -n "$anchor" ] || continue
     found=1
-    echo "$pkg: 下载 $url"
-    sha=$(curl -fsSL --max-time 600 "$url" | sha256sum | cut -d' ' -f1)
+    if [ -n "${shaurl:-}" ]; then
+      echo "$pkg: 取校验和 $shaurl"
+      sha=$(curl -fsSL --max-time 60 "$shaurl" | awk '{print $1}')
+    else
+      echo "$pkg: 下载 $url"
+      sha=$(curl -fsSL --max-time 600 "$url" | sha256sum | cut -d' ' -f1)
+    fi
     sed -i "s|^${anchor} = \".*\";$|${anchor} = \"$sha\";|" "$file"
     echo "$pkg: $(printf '%s' "$anchor" | tr -d ' ') sha256=$sha"
   done < <(pkg_assets "$pkg" "$version" "$tag")

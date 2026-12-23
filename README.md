@@ -16,13 +16,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Arch 包转写 |
 | `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `openidea-bin` | OpenIDEA（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 IDE，IntelliJ IDEA 风格键位与工具窗口，Apache-2.0）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
+| `clion-bin` | CLion（JetBrains 的 C/C++ IDE，**unfree**）的官方 Linux tarball 预编译包：nixpkgs 的 `clion` 卡在 2026.2.4.1 且被标 knownVulnerabilities（CVE-2026-111497 / CVE-2026-114938），这里直接取最新 2026.3.x，**保留 tarball 自带的 JBR 与 .NET runtime**（修复就在这两者里）；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / clion-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -36,12 +37,15 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`clion-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin` 与 `openidea-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin` 与 `clion-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
+
+**unfree 提示**：`clion-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
+`nixpkgs.config.allowUnfree = true`（或加 `allowUnfreePredicate`）；没开时求值阶段就会失败。
 
 ## 单独构建
 
@@ -56,9 +60,10 @@ nix build .#transom-bin
 nix build .#openxplorer-bin
 nix build .#kuku-remote-lite-bin
 nix build .#openidea-bin
+NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree，必须带这两个
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.clion-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -67,14 +72,17 @@ nix build .#packages.aarch64-linux.shotori-bin            # 同上
 nix build .#packages.aarch64-linux.transom-bin            # 同上
 nix build .#packages.aarch64-linux.kuku-remote-lite-bin        # 同上
 nix build .#packages.aarch64-linux.openidea-bin             # 同上
+NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 同上（unfree）
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-九个 `-bin` 包的发布包都在 GitHub Releases 上，国内直连不通。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix` 与 `pkgs/openidea-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+九个 `-bin` 包的发布包都在 GitHub Releases 上、国内直连不通；
+`clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
+`download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）。`pkgs/bennu-bin.nix`、
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix` 与 `pkgs/clion-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -90,6 +98,7 @@ TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # openxplorer-bin
 KUKU_REMOTE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # kuku-remote-lite-bin
 OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # openidea-bin
+CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clion-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -101,7 +110,7 @@ OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / CLION_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -122,6 +131,7 @@ systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080
 systemd.services.nix-daemon.environment.OPENXPLORER_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.KUKU_REMOTE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENIDEA_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -137,6 +147,7 @@ transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 
 openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplorer 同理
 kuku-remote-lite-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # kuku-remote-lite 同理
 openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # openidea 同理
+clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # clion 同理（但直连 CN CDN 更快，见备注）
 ```
 
 ## winc-bin 备注
@@ -362,6 +373,72 @@ openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # ope
   （`gst-plugins-good` / `bad` / `libav` 等）与 GPU 驱动。
 - **许可证**：Apache-2.0（自由软件，非 unfree）。
 
+## clion-bin 备注
+
+- **为什么自己打包**：nixpkgs 的 `clion` 只有 2026.2.4.1，且被标了两个 `knownVulnerabilities`：
+  `CVE-2026-111497`（捆绑的 .NET runtime 里的 Brotli 解码器越界写，CVSS v4 AV:N/AC:L/PR:N/UI:N
+  且 **CISA KEV 已在野利用**）与 `CVE-2026-114938`（JBR 里的 Oracle JDK CPU，CVSS 3.1 8.1）。
+  2026.3.x 起 JetBrains 已把 .NET runtime 升到 10.0.14+、JBR 升到 25.0.5.1+ 修掉；但 nixpkgs 升不上去
+  （2026.3.x 的 clion-radler 新增依赖已从 nixpkgs 删除的 `libsoup_2_4` / `webkitgtk_4_0`，且 CLion/Rider
+  目前没有活跃维护者，见 <https://github.com/NixOS/nixpkgs/issues/590447>）。所以这里照官方 tarball 自己包。
+- **双架构**：上游给 `CLion-<版本>.tar.gz`（x86_64）与 `CLion-<版本>-aarch64.tar.gz`，包内按
+  `stdenv.hostPlatform` 选；两份 sha256 与 JetBrains 自己的 `.sha256` 文件一致，`update.sh` 会一起重算。
+- **刻意不替换 tarball 自带的运行时**：nixpkgs 的 `clion` 会把 `jbr/` 换成 nixpkgs 的
+  `jetbrains-jdk`、把 `plugins/clion-radler/DotFiles/linux-*/dotnet` 换成 nixpkgs 的
+  `dotnetCorePackages.sdk_10_0`；本包**一个都不换**——修复就在 2026.3.x 自带的那套里
+  （当前包内实测：JBR `25.0.5.1+1-b635.117`、.NET `10.0.15`），也就不用管 nixpkgs 那两套运行时。
+- **包里动了什么**：
+  1. `plugins/remote-dev-server/selfcontained` 删除（里面的 Xvfb 要 libpam / libaudit；nixpkgs 的
+     jetbrains builder 也是同样处理）→ 远程开发（Gateway）后端不可用，其它功能不受影响；
+  2. `plugins/clion-radler/DotFiles/ICorDebugMobile` 删除（Android 设备上的 .NET 调试代理，依赖
+     Android 的 Bionic，桌面既跑不了也用不上）；
+  3. 捆绑的 lldb / gdb 里那份 Python 3.12 的 `lib-dynload/*.so` 是按 OpenSSL 1.1 编译的，
+     `patchelf --replace-needed` 把 `libssl.so.1.1 / libcrypto.so.1.1` 改成 `.so.3`（nixpkgs 的
+     jetbrains shared-libs hook 同款处理）；
+  4. `libjcef.so` 的 rpath 里的 `"."` 改成 `$ORIGIN`（否则 autoPatchelfHook 会把构建目录写进 rpath）；
+  5. `bin/clion64.vmoptions` 末尾追加 `-Djna.library.path=...`（插件里的 JNA 用；FFM 那条走 wrapper
+     的 `LD_LIBRARY_PATH`）；
+  6. **重打两个「IDE 运行时自己解包」的压缩包**：`plugins/platform-daemon-plugin/jetbrainsd_linux_*.tar.gz`
+     （`jetbrainsd` / `askpass`，即 `com.jetbrains.daemon` 那个常驻 daemon）与
+     `plugins/fullLine/full-line-native-server-linux-*.zip`（`full-line-inference`，补全用的原生服务）。
+     它们是通用发行版二进制，ELF interpreter 写死 `/lib64/ld-linux-x86-64.so.2`，NixOS 上没有这个
+     路径 → 一启动就 ENOENT（`idea.log` 里是 DaemonClient 连续 10 次重试、`NonZeroExitCode(127)`）。
+     installPhase 里解包 → `autoPatchelf`（改 interpreter 为 nixpkgs 的 ld.so、RPATH 补 glibc 等）→
+     按**原文件名**打回去，运行时照旧解到 `~/.cache` 就能跑。
+- **wrapper**：`bin/clion`（原生 launcher ELF）与 `bin/clion.sh` 都套 `wrapProgram`：PATH 前置
+  coreutils / git / gnugrep / which 与包内 `jbr/bin`，`LD_LIBRARY_PATH` 前置 `e2fsprogs` /
+  `libnotify` / `libsecret` / `udev`（CLion 平台核心用 FFM 加载的库）以及 `fontconfig` / `icu` /
+  `openssl`（见下），`CLION_JDK` / `JDK_HOME` / `JAVA_HOME` 默认指向包内 `jbr`。
+  `$out/bin/clion` 软链到 `bin/clion`；desktop 条目由 `makeDesktopItem` 生成
+  （tarball 里没有 `.desktop`），`StartupWMClass=jetbrains-clion`。
+- **必须走 `LD_LIBRARY_PATH` 的三样（踩过的坑，缺一个都启动不了）**：JBR 与 clion-radler 的 .NET
+  后端用 `dlopen` 探这几个库，而它们都在 `DT_NEEDED` 里没有、JBR/lib 里也没有 `.note.dlopen` 段，
+  `autoPatchelfHook` 既看不见也不会把 `runtimeDependencies` 写进共享库的 RPATH
+  （那个只作用于可执行文件），所以只能由 wrapper 注入：
+  - `fontconfig`：JBR 的 `libfontmanager.so` → `dlopen("libfontconfig.so.1")` 失败时，
+    CLion 启动即抛 `java.lang.RuntimeException: Fontconfig head is null, check your fonts or fonts configuration`；
+  - `icu`（icu4c 78）：.NET 后端 `Rider.Backend` 找不到 libicu 就 FailFast：
+    `Couldn't find a valid ICU package installed on the system...`，进程 134 退出；
+  - `openssl`：.NET 后端的 crypto 原生库探 OpenSSL，探不到报 `No usable version of libssl was found`。
+  （nixpkgs 的 `clion` 不踩这些坑是因为它把 tarball 自带的 JBR / .NET 运行时换成了 nixpkgs 自己编译的
+   `jetbrains-jdk` 与 `dotnetCorePackages.sdk_10_0`，那些的 rpath 里已经带了这些库。）
+- **动态库**：tarball 自带的库（jbr/lib、bin/lldb 与 bin/gdb 的 python、libcef 等）优先，缺的那些由
+  autoPatchelfHook 写进 RPATH：msalruntime 的 curl / openssl / gtk3 / webkitgtk_4_1 / libsoup_3 /
+  libsecret / p11-kit / harfbuzz / pango / cairo / gdk-pixbuf，libcef 的 nss / nspr / alsa-lib / udev，
+  libawt_xawt 的 libXtst，捆绑 Python 的 libxcrypt-legacy，.NET 的 lttng-ust，musl 目标的
+  libc.musl-*.so.1（`musl`），以及 `stdenv.cc.cc.lib` 的 libgcc_s。
+  `autoPatchelfIgnoreMissingDeps` 只放行桌面用不到的那几个：`libnsl.so.1`（捆绑 Python 的 nis 模块）
+  与 Android/musl 那组 unversioned `libc/libm/libdl/liblog.so`、`libc.musl-*.so.1`。
+- **默认直连下载**：`download.jetbrains.com` 在国内 302 到 `download-cdn.clf.jetbrains.com.cn`，
+  实测直连 ~37 MB/s（走 clash 代理只有几百 KB/s），所以消费方别给它套 `proxy`。
+- **别用应用内的检查更新 / 自动更新**：`/nix/store` 只读，装不上；升级走 `update.sh clion-bin`
+  + `nix flake update nix-pkgs`。另外 CLion 首次启动会问 license（unfree 商业软件，需自己激活）。
+- **输入法 / Wayland 备注**：包内 `clion64.vmoptions` 里是 `-Dawt.toolkit.name=auto`（JBR 25 会自己选
+  Wayland 或 XToolkit）。若中文输入法异常，可在 `~/.config/JetBrains/CLion2026.3/clion64.vmoptions`
+  里加 `-Dawt.toolkit.name=XToolkit` 走 xwayland-satellite。
+- **许可证**：unfree（JetBrains 商业许可，非自由软件）。消费方要 `nixpkgs.config.allowUnfree = true`；
+  独立构建要 `NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure`。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -376,10 +453,14 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查九个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea 会更新两个架构的 sha256）
+./update.sh                                    # 自动查十个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / clion 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
+
+`clion-bin` 是唯一的例外：版本号取自 `data.services.jetbrains.com`（该产品的 release 接口，
+不是 GitHub tag），且资产旁的 `*.tar.gz.sha256` 就是校验和，所以 `pkg_assets` 给第三列填了
+校验和文件 URL、`update_one` 只取那个文件（不下载 2.1GB 的 tarball 本体），其余包照旧全量下载算哈希。
 
 消费方（`nixos-config`）拿到新版只需 `nix flake update nix-pkgs`。
