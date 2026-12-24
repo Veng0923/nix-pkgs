@@ -2,19 +2,21 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）。
+# apifox-bin 也不在 GitHub：版本号取自 AUR 的 apifox-bin，资产是官网不带版本号的 latest.zip；
+# 官网下载有 IP 频率限制/验证码，若本次下载拿到的是验证页而不是 zip，请手动下载并改两个 outputHash。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin clion-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin)
 
 pkg_repo() {
   case "$1" in
@@ -28,6 +30,8 @@ pkg_repo() {
     kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
     openidea-bin) echo "l0ng-ai/openidea" ;;
     plinth-bin) echo "DEEIX-AI/plinth" ;;
+    # 非 GitHub：update_one 见到 aur/ 前缀就去查 AUR RPC 的 Version
+    apifox-bin) echo "aur/apifox-bin" ;;
     # 非 GitHub：update_one 见到 jetbrains/ 前缀就去查 JetBrains 的 release 接口
     clion-bin) echo "jetbrains/CL" ;;
   esac
@@ -77,6 +81,10 @@ pkg_assets() {
       printf '  outputHash_x86_64|https://github.com/DEEIX-AI/plinth/releases/download/v%s/plinth-%s-1-x86_64.pkg.tar.zst\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/DEEIX-AI/plinth/releases/download/v%s/plinth-%s-1-aarch64.pkg.tar.zst\n' "$2" "$2"
       ;;
+    apifox-bin)
+      printf '  outputHash_x86_64|https://file-assets.apifox.com/download/Apifox-linux-latest.zip\n'
+      printf '  outputHash_aarch64|https://file-assets.apifox.com/download/Apifox-linux-arm64-latest.zip\n'
+      ;;
     clion-bin)
       printf '  outputHash_x86_64|https://download.jetbrains.com/cpp/CLion-%s.tar.gz|https://download.jetbrains.com/cpp/CLion-%s.tar.gz.sha256\n' "$2" "$2"
       printf '  outputHash_aarch64|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz.sha256\n' "$2" "$2"
@@ -90,6 +98,13 @@ fetch_latest() {
   repo=$(pkg_repo "$pkg")
 
   case "$repo" in
+    aur/*)
+      # 上游没有 GitHub release，只能取 AUR 包版本（形如 2.8.59-1，去掉 pkgrel）
+      version=$(curl -fsSL --max-time 30 \
+        "https://aur.archlinux.org/rpc/v5/info?arg[]=${repo#aur/}" \
+        | python3 -c 'import json, sys; print(json.load(sys.stdin)["results"][0]["Version"].rsplit("-", 1)[0])') || return 1
+      tag=""
+      ;;
     jetbrains/*)
       # 取该产品最新正式 release 的版本号（type=release 不含 EAP）；没有 tag，version 直接用
       code=${repo#jetbrains/}
