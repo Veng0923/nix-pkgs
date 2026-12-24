@@ -1,8 +1,9 @@
 # 把 pkgs/<包名>.nix 的 version 与各资产 outputHash* 更新到上游最新 release。
 #
 # 用法：
-#   ./update.sh                    # 更新全部 -bin 包
-#   ./update.sh navop-bin          # 只更新指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin）
+#   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
+#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / clion-bin）
+#   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
@@ -83,29 +84,69 @@ pkg_assets() {
   esac
 }
 
-update_one() {
-  local pkg=$1
-  local file=pkgs/$pkg.nix
-
-  local repo latest tag version current anchor url sha found
+# 查询上游最新版本，输出「version|tag」（clion-bin 没有 tag，第二列为空）
+fetch_latest() {
+  local pkg=$1 repo code json tag version
   repo=$(pkg_repo "$pkg")
 
   case "$repo" in
     jetbrains/*)
       # 取该产品最新正式 release 的版本号（type=release 不含 EAP）；没有 tag，version 直接用
-      local code=${repo#jetbrains/}
-      tag=""
+      code=${repo#jetbrains/}
       version=$(curl -fsSL --max-time 30 \
         "https://data.services.jetbrains.com/products/releases?code=$code&type=release&latest=true" \
-        | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]][0]["version"])' "$code")
+        | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]][0]["version"])' "$code") || return 1
+      tag=""
       ;;
     *)
-      latest=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest")
-      tag=$(printf '%s' "$latest" | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')
+      json=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest") || return 1
+      tag=$(printf '%s' "$json" | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])') || return 1
       version=${tag#v}
       ;;
   esac
 
+  [ -n "$version" ] || return 1
+  printf '%s|%s\n' "$version" "$tag"
+}
+
+# 把用户输入的序号串解析成 0 基下标（每行一个）；格式不合法返回非 0
+decode_selection() {
+  local input=$1 total=$2
+  local token start end i
+  input=${input//,/ }
+  for token in $input; do
+    if [ "$token" = "^" ]; then
+      for ((i = 0; i < total; i++)); do printf '%s\n' "$i"; done
+      return 0
+    fi
+    case "$token" in
+      *-*)
+        start=${token%%-*}
+        end=${token#*-}
+        [[ "$start" =~ ^[0-9]+$ && "$end" =~ ^[0-9]+$ ]] || return 1
+        if [ "$start" -lt 1 ] || [ "$start" -gt "$end" ] || [ "$end" -gt "$total" ]; then
+          return 1
+        fi
+        for ((i = start; i <= end; i++)); do printf '%s\n' "$((i - 1))"; done
+        ;;
+      *)
+        [[ "$token" =~ ^[0-9]+$ ]] || return 1
+        if [ "$token" -lt 1 ] || [ "$token" -gt "$total" ]; then
+          return 1
+        fi
+        printf '%s\n' "$((token - 1))"
+        ;;
+    esac
+  done
+  return 0
+}
+
+# $1 包名，$2 最新版本号，$3 上游原始 tag
+update_one() {
+  local pkg=$1 version=$2 tag=$3
+  local file=pkgs/$pkg.nix
+
+  local current anchor url shaurl sha found
   current=$(sed -n 's/^  version = "\(.*\)";$/\1/p' "$file")
   if [ "$version" = "$current" ]; then
     echo "$pkg 已是最新：$version"
@@ -152,6 +193,59 @@ for pkg in "${targets[@]}"; do
   fi
 done
 
+# 第一阶段：检查更新
+upd_pkgs=()
+upd_versions=()
+upd_tags=()
+failed_pkgs=()
+
+echo "检查更新中..."
 for pkg in "${targets[@]}"; do
-  update_one "$pkg"
+  current=$(sed -n 's/^  version = "\(.*\)";$/\1/p' "pkgs/$pkg.nix")
+  if latest=$(fetch_latest "$pkg"); then
+    version=${latest%%|*}
+    tag=${latest#*|}
+    if [ "$version" != "$current" ]; then
+      upd_pkgs+=("$pkg")
+      upd_versions+=("$version")
+      upd_tags+=("$tag")
+    fi
+  else
+    echo "$pkg: 检查最新版本失败（跳过）" >&2
+    failed_pkgs+=("$pkg")
+  fi
+done
+
+if [ ${#upd_pkgs[@]} -eq 0 ]; then
+  echo "全部已是最新。"
+  exit 0
+fi
+
+echo
+echo "可更新软件："
+for i in "${!upd_pkgs[@]}"; do
+  pkg=${upd_pkgs[$i]}
+  current=$(sed -n 's/^  version = "\(.*\)";$/\1/p' "pkgs/$pkg.nix")
+  printf ' %2d) %-24s %s -> %s\n' "$((i + 1))" "$pkg" "$current" "${upd_versions[$i]}"
+done
+echo
+
+# 第二阶段：让用户按序号挑选（yay 风格）
+selected_indices=()
+while true; do
+  printf '选择要升级的序号（如 1 3 / 1-3 / ^ 全部，回车取消）: '
+  IFS= read -r answer || answer=""
+  if [ -z "${answer//[[:space:]]/}" ]; then
+    echo "已取消。"
+    exit 0
+  fi
+  if picked=$(decode_selection "$answer" "${#upd_pkgs[@]}"); then
+    mapfile -t selected_indices < <(printf '%s\n' "$picked" | sort -nu)
+    break
+  fi
+  echo "无效选择，请重新输入。"
+done
+
+for i in "${selected_indices[@]}"; do
+  update_one "${upd_pkgs[$i]}" "${upd_versions[$i]}" "${upd_tags[$i]}"
 done
