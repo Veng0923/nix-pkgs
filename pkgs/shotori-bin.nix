@@ -29,12 +29,12 @@
   proxy ? "",
 }:
 let
-  version = "0.21.2";
+  version = "0.22.1";
 
   # 上游每个 release 的两个架构资产，sha256 分别钉住（值与上游 SHA256SUMS 一致）。
   # 这两行是 update.sh 的固定锚点，改格式前先看 update.sh。
-  outputHash_x86_64 = "1833d747c0d625ac463ff122c6c874c85f45a0f99180b4926cb1f2543ed10ad5";
-  outputHash_aarch64 = "0218905365467897912769d727b2a05f9785ebb9083a053a13880957961f8473";
+  outputHash_x86_64 = "3bfb46c04a181b3040d61d57c8c54729ed5d6ad71201c434c3c8e0c8dfcc70c4";
+  outputHash_aarch64 = "e958390f297c0147cef73802df78002ac1f5c3b6c7371ca7aad5b77b9cbd3894";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
   tarArch = if isAarch64 then "aarch64" else "x86_64";
@@ -146,12 +146,19 @@ stdenv.mkDerivation {
     runHook preInstall
     install -Dm0755 shotori $out/bin/shotori
     install -Dm0644 LICENSE $out/share/licenses/shotori/LICENSE
-    # 上游自带的 installer 是 desktop 入口与图标的唯一来源：
-    # 装 share/applications/shotori.desktop 与 share/icons/hicolor/*/apps/shotori.*
-    # 它把第一个参数当 prefix（destination = $DESTDIR$prefix/share），
-    # Nix 的 $out 本身就是 prefix，所以传 `/` 而不是上游包里惯用的 `/usr`；
-    # 设置了 DESTDIR 时它不会调用 gtk-update-icon-cache / update-desktop-database。
-    DESTDIR="$out" sh scripts/install-desktop.sh /
+    # desktop 入口与 hicolor 图标。上游 scripts/install-desktop.sh 只认「无参数装到
+    # $HOME/.local/share」或「DESTDIR=<dir> 且参数恰好是 /usr」两种调用，接口已经改过
+    # 一次（0.22.1 起直接取 assets/ 下的文件，destination 写死 /usr/share），与其
+    # 跟着它的命令行约定走，不如在这里按同一份 assets 直接装成 Nix 的 $out/share。
+    install -Dm0644 assets/shotori.desktop $out/share/applications/shotori.desktop
+    install -Dm0644 assets/app/shotori.svg \
+      $out/share/icons/hicolor/scalable/apps/shotori.svg
+    for icon in assets/app/shotori-*.png; do
+      [ -f "$icon" ] || continue
+      size=''${icon##*/shotori-}
+      size=''${size%.png}
+      install -Dm0644 "$icon" "$out/share/icons/hicolor/''${size}x''${size}/apps/shotori.png"
+    done
     runHook postInstall
   '';
 
