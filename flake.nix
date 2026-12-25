@@ -12,7 +12,7 @@
     #     inputs.nixpkgs.follows = "nixpkgs";
     #   };
     #   modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
-    # 之后包列表里直接写包名（如 `bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`）。
+    # 之后包列表里直接写包名（如 `bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`）。
     overlays.default = final: _prev: {
       bennu-bin = final.callPackage ./pkgs/bennu-bin.nix { };
       winc-bin = final.callPackage ./pkgs/winc-bin.nix { };
@@ -26,9 +26,10 @@
       plinth-bin = final.callPackage ./pkgs/plinth-bin.nix { };
       apifox-bin = final.callPackage ./pkgs/apifox-bin.nix { };
       clion-bin = final.callPackage ./pkgs/clion-bin.nix { };
+      ironrdp-viewer-bin = final.callPackage ./pkgs/ironrdp-viewer-bin.nix { };
     };
 
-    # 单独构建与验证用：nix build .#bennu-bin / .#winc-bin / .#navop-bin / .#lamco-rdp-server-bin / .#shotori-bin / .#transom-bin / .#openxplorer-bin / .#kuku-remote-lite-bin / .#openidea-bin / .#plinth-bin / .#apifox-bin / .#clion-bin
+    # 单独构建与验证用：nix build .#bennu-bin / .#winc-bin / .#navop-bin / .#lamco-rdp-server-bin / .#shotori-bin / .#transom-bin / .#openxplorer-bin / .#kuku-remote-lite-bin / .#openidea-bin / .#plinth-bin / .#apifox-bin / .#clion-bin / .#ironrdp-viewer-bin
     # （apifox-bin 与 clion-bin 是 unfree，单独构建时还要 NIXPKGS_ALLOW_UNFREE=1 与 --impure）
     packages.x86_64-linux = {
       bennu-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).bennu-bin;
@@ -43,9 +44,10 @@
       plinth-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).plinth-bin;
       apifox-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).apifox-bin;
       clion-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).clion-bin;
+      ironrdp-viewer-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).ironrdp-viewer-bin;
     };
 
-    # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin 的上游同时发 aarch64 资产，
+    # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin 的上游同时发 aarch64 资产，
     # 所以在 aarch64 配置里也能直接写包名；bennu-bin / winc-bin / openxplorer-bin 的上游只有 x86_64 资产，不在此导出。
     # 在 x86_64 机器上构建 aarch64 目标需要 aarch64 真机 / remote builder / binfmt。
     packages.aarch64-linux = {
@@ -58,6 +60,7 @@
       plinth-bin = (nixpkgs.legacyPackages.aarch64-linux.extend self.overlays.default).plinth-bin;
       apifox-bin = (nixpkgs.legacyPackages.aarch64-linux.extend self.overlays.default).apifox-bin;
       clion-bin = (nixpkgs.legacyPackages.aarch64-linux.extend self.overlays.default).clion-bin;
+      ironrdp-viewer-bin = (nixpkgs.legacyPackages.aarch64-linux.extend self.overlays.default).ironrdp-viewer-bin;
     };
   };
 }

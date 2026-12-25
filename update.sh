@@ -2,21 +2,22 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
-# 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）。
+# 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）；
+# ironrdp-viewer-bin 上游也提供 .sha256 sidecar，同样只取校验和文件。
 # apifox-bin 也不在 GitHub：版本号取自 AUR 的 apifox-bin，资产是官网不带版本号的 latest.zip；
 # 官网下载有 IP 频率限制/验证码，若本次下载拿到的是验证页而不是 zip，请手动下载并改两个 outputHash。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin)
 
 pkg_repo() {
   case "$1" in
@@ -34,6 +35,8 @@ pkg_repo() {
     apifox-bin) echo "aur/apifox-bin" ;;
     # 非 GitHub：update_one 见到 jetbrains/ 前缀就去查 JetBrains 的 release 接口
     clion-bin) echo "jetbrains/CL" ;;
+    # 同一个仓库按包前缀分别发 tag，repo#tag前缀 的形式让 fetch_latest 过滤对应包的 release
+    ironrdp-viewer-bin) echo "Devolutions/IronRDP#ironrdp-viewer-v" ;;
   esac
 }
 
@@ -89,6 +92,10 @@ pkg_assets() {
       printf '  outputHash_x86_64|https://download.jetbrains.com/cpp/CLion-%s.tar.gz|https://download.jetbrains.com/cpp/CLion-%s.tar.gz.sha256\n' "$2" "$2"
       printf '  outputHash_aarch64|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz|https://download.jetbrains.com/cpp/CLion-%s-aarch64.tar.gz.sha256\n' "$2" "$2"
       ;;
+    ironrdp-viewer-bin)
+      printf '  outputHash_x86_64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
+      printf '  outputHash_aarch64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
+      ;;
   esac
 }
 
@@ -112,6 +119,22 @@ fetch_latest() {
         "https://data.services.jetbrains.com/products/releases?code=$code&type=release&latest=true" \
         | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]][0]["version"])' "$code") || return 1
       tag=""
+      ;;
+    *'#'*)
+      # 同一个 GitHub 仓库按包前缀分别发 tag（如 Devolutions/IronRDP 的
+      # ironrdp-viewer-v*），releases/latest 可能指向别的包，
+      # 所以列出 releases 取第一条匹配前缀的正式 release。
+      repo_base=${repo%%#*}
+      tag_prefix=${repo#*#}
+      json=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo_base/releases?per_page=100") || return 1
+      tag=$(printf '%s' "$json" | python3 -c '
+import json, sys
+prefix = sys.argv[1]
+rels = json.load(sys.stdin)
+print(next(r["tag_name"] for r in rels if not r["draft"] and not r["prerelease"] and r["tag_name"].startswith(prefix)))
+' "$tag_prefix") || return 1
+      version=${tag#"$tag_prefix"}
+      version=${version#v}
       ;;
     *)
       json=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases/latest") || return 1

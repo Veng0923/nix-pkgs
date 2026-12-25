@@ -19,13 +19,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `plinth-bin` | Plinth（纯 Rust 写、无 WebView 的本地优先 Markdown 编辑器，GPL-3.0-or-later）的预编译发行包，照上游 release 的 Arch 包转写；**x86_64 与 aarch64 双架构** |
 | `apifox-bin` | Apifox（API 文档 / 调试 / Mock / 自动化测试一体化工具，**unfree**）的 Linux 预编译包，照官网 `latest.zip` 里的 AppImage 用 `appimageTools.wrapType2` 包装；**x86_64 与 aarch64 双架构** |
 | `clion-bin` | CLion（JetBrains 的 C/C++ IDE，**unfree**）的官方 Linux tarball 预编译包：nixpkgs 的 `clion` 卡在 2026.2.4.1 且被标 knownVulnerabilities（CVE-2026-111497 / CVE-2026-114938），这里直接取最新 2026.3.x，**保留 tarball 自带的 JBR 与 .NET runtime**（修复就在这两者里）；**x86_64 与 aarch64 双架构** |
+| `ironrdp-viewer-bin` | IronRDP Viewer（Devolutions 的 Rust RDP 实现里带窗口的 RDP 客户端，winit + softbuffer 软件渲染，无需 GPU / GTK）的预编译包，照上游 release 的 Linux tar.gz 转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -39,11 +40,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin` 与 `clion-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin` 与 `ironrdp-viewer-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 **unfree 提示**：`apifox-bin` 与 `clion-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
@@ -65,9 +66,10 @@ nix build .#openidea-bin
 nix build .#plinth-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#apifox-bin --impure  # apifox-bin 是 unfree，必须带这两个
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree，必须带这两个
+nix build .#ironrdp-viewer-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -79,17 +81,18 @@ nix build .#packages.aarch64-linux.openidea-bin             # 同上
 nix build .#packages.aarch64-linux.plinth-bin              # 同上
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.apifox-bin --impure  # 同上（unfree）
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 同上（unfree）
+nix build .#packages.aarch64-linux.ironrdp-viewer-bin          # 同上
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-`bennu-bin` … `plinth-bin` 这十个的发布包都在 GitHub Releases 上、国内直连不通；
+`bennu-bin` … `plinth-bin` 这十个以及 `ironrdp-viewer-bin` 的发布包都在 GitHub Releases 上、国内直连不通；
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix` 与 `pkgs/clion-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`与 `pkgs/ironrdp-viewer-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -108,6 +111,7 @@ OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 PLINTH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # plinth-bin
 APIFOX_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # apifox-bin
 CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clion-bin
+IRONRDP_VIEWER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # ironrdp-viewer-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -119,7 +123,7 @@ CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -143,6 +147,7 @@ systemd.services.nix-daemon.environment.OPENIDEA_PROXY = "socks5://127.0.0.1:108
 systemd.services.nix-daemon.environment.PLINTH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.APIFOX_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.IRONRDP_VIEWER_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -161,6 +166,7 @@ openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # ope
 plinth-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # plinth 同理
 apifox-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # apifox 同理
 clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # clion 同理（但直连 CN CDN 更快，见备注）
+ironrdp-viewer-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # ironrdp-viewer 同理
 ```
 
 ## winc-bin 备注
@@ -511,6 +517,32 @@ clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # cli
 - **许可证**：unfree（JetBrains 商业许可，非自由软件）。消费方要 `nixpkgs.config.allowUnfree = true`；
   独立构建要 `NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure`。
 
+## ironrdp-viewer-bin 备注
+
+- **上游按包分别发 tag**：IronRDP 同一个仓库的 release tag 带包名前缀（`ironrdp-viewer-v*`、
+  `ironrdp-agent-v*`、`ironrdp-activex-v*`），`releases/latest` 可能指向别的包，所以包内 URL
+  直接写完整 tag；`update.sh` 也特殊处理（`Devolutions/IronRDP#<tag前缀>`），列出 releases 取
+  第一条匹配前缀的正式版。`ironrdp-activex` 只有 Windows `ironrdpax.dll`，Linux 不打包；
+  `ironrdp-agent` 是无头 CLI，本仓库没有收进，只保留带窗口的 `ironrdp-viewer`。
+- **双架构**：按 `stdenv.hostPlatform` 选 `ironrdp-viewer-<版本>-linux-{x64,arm64}.tar.gz`，
+  两份 sha256 各自钉住（与上游 `*.tar.gz.sha256` 一致）；`update.sh` 只拉 sidecar 校验和文件，
+  不重新下载整个 tarball。
+- **包里内容**：单裸二进制（上游 tarball 里就只有 `ironrdp-viewer`，没有 desktop / 图标 /
+  许可证文本），装成 `bin/ironrdp-viewer`；不套 wrapper，保持 ELF 本体。要菜单入口得自行在
+  NixOS / home-manager 里用 `makeDesktopItem`。
+- **运行时依赖**：winit + softbuffer 的窗口 RDP 客户端，软件渲染，不依赖 GPU / GTK / WebKitGTK。
+  DT_NEEDED 只有 `libz` / `libm` / `libasound` / `libgcc_s` / `libc`（`alsa-lib` / `zlib` /
+  `stdenv.cc.cc.lib` 由 autoPatchelfHook 写进 RPATH）；运行时 dlopen 的 `libwayland-client`、
+  `libxkbcommon`(-x11)、`libX11`(-xcb)、`libxcb`、`libXcursor`、`libXi` 走 `runtimeDependencies`
+  写进 RPATH。
+- **用法**：`ironrdp-viewer <HOSTNAME> --username <USER> --password <PASS>` 或
+  `ironrdp-viewer --rdp-file ./my-server.rdp`；日志级别可用 `IRONRDP_LOG` 调整。
+- **可选组件不打包**：查看器要 Wayland 或 X11 合成器；托盘 / 通知 / 原生对话框等由桌面环境提供，
+  字体、音频设备与 GPU 驱动由系统提供。
+- **构建基线**：上游 Linux 二进制在 Ubuntu 22.04 上构建，要求 glibc ≥ 2.35（NixOS 26.11 的
+  glibc 满足）。
+- **许可证**：MIT OR Apache-2.0（自由软件，非 unfree）。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -525,8 +557,8 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 版本号永远钉在这里的文件里，但不需要手算：
 
 ```bash
-./update.sh                                    # 自动查十二个包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion 会更新两个架构的 sha256）
+./update.sh                                    # 自动查十三个包的最新 release、重算 sha256
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
@@ -534,6 +566,8 @@ git diff && nix build .#navop-bin              # 验证后提交
 `clion-bin` 在校验和上的特例：版本号取自 `data.services.jetbrains.com`（该产品的 release 接口，
 不是 GitHub tag），且资产旁的 `*.tar.gz.sha256` 就是校验和，所以 `pkg_assets` 给第三列填了
 校验和文件 URL、`update_one` 只取那个文件（不下载 2.1GB 的 tarball 本体），其余包照旧全量下载算哈希。
+`ironrdp-viewer-bin` 也用同样的 sidecar 校验和（无需下载整包）；
+它的版本号则是列出 `Devolutions/IronRDP` 的 releases 按 tag 前缀过滤取得。
 `apifox-bin` 也不在 GitHub：版本号取自 AUR 的 `apifox-bin`（上游只有 latest.zip、没有 release 接口），
 资产无版本号，两个架构分别下载重新算 sha256；若官网下载触发验证码，见上面的 apifox-bin 备注。
 
