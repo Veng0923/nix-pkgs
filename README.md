@@ -13,7 +13,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
-| `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Arch 包转写 |
+| `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写（2.1.10 起上游不再发 Arch 包） |
 | `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `openidea-bin` | OpenIDEA（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 IDE，IntelliJ IDEA 风格键位与工具窗口，Apache-2.0）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `plinth-bin` | Plinth（纯 Rust 写、无 WebView 的本地优先 Markdown 编辑器，GPL-3.0-or-later）的预编译发行包，照上游 release 的 Arch 包转写；**x86_64 与 aarch64 双架构** |
@@ -271,10 +271,12 @@ clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # cli
 
 ## openxplorer-bin 备注
 
-- **单架构**：上游每个 release 只发 x86_64 的 Arch 包（`openxplorer-<版本>-1-x86_64.pkg.tar.zst`，
-  另有 deb / rpm / AppImage / Flatpak，本仓库取 FHS 布局的 Arch 包），所以只有
+- **单架构**：上游早期 release 同时发 x86_64 的 Arch 包（`openxplorer-<版本>-1-x86_64.pkg.tar.zst`），
+  但 2.1.10 起不再发 Arch 资产，只剩 Debian 包（`openxplorer_<版本>_all.deb`，虽然写着
+  `Architecture: all`，内容仍只有 x86_64 二进制；另有 rpm / AppImage / Flatpak）。本仓库因此改取 deb
+  （解包后把 `/opt/openxplorer/{bin,libexec}` 摊平到 `$out/bin`、`$out/libexec`），只有
   `packages.x86_64-linux.openxplorer-bin`，没有 aarch64 入口。
-- **包里内容**：`bin/openxplorer`（GTK 4 主程序，约 34MB）、`bin/openxplorer-mount-share`（SMB
+- **包里内容**：`bin/openxplorer`（GTK 4 主程序，约 46MB）、`bin/openxplorer-mount-share`（SMB
   持久挂载助手）、`bin/winspace` 与 `bin/winspace-mount-share`（上游兼容旧命令的符号链接）、
   `libexec/openxplorer-admin-delete`（管理员永久删除助手，见下）、
   `lib/systemd/user-environment-generators/60-openxplorer-file-dialogs`、
@@ -282,16 +284,18 @@ clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # cli
   `share/dbus-1/services/io.winspace.Development.service`、
   `share/xdg-desktop-portal/portals/io.winspace.Development.portal`、
   `share/polkit-1/actions/io.winspace.Development.policy`、hicolor 图标、metainfo、
-  14 种语言的 `.mo` 翻译，以及上游随包携带的许可证（`share/licenses/openxplorer`，含
-  Rust 依赖的许可证）。
+  `share/swcatalog/xml/openxplorer.xml`、14 种语言的 `.mo` 翻译，以及上游随包携带的许可证
+  （`share/doc/openxplorer`，含 LICENSE、Rust 依赖的许可证与版权说明）。
+  Debian 的自更新助手 `openxplorer-install-update`（apt-get 包装）及其 polkit action / 规则模板
+  在 NixOS 上用不了，构建时删掉。
 - **路径改写**：desktop 里所有裸 `Exec=openxplorer` / `TryExec=openxplorer` 改成 store 绝对路径；
   D-Bus 会话激活文件的 `Exec=/usr/bin/openxplorer` 改成 store 绝对路径；polkit action 的
-  `org.freedesktop.policykit.exec.path` 从 `/usr/libexec/openxplorer/openxplorer-admin-delete`
+  `org.freedesktop.policykit.exec.path` 从 `/opt/openxplorer/libexec/openxplorer-admin-delete`
   改成 `$out/libexec/openxplorer-admin-delete`（见下一项）。
 - **管理员删除助手与 polkit**：主程序用 `current_exe()` 找 `openxplorer-admin-delete`，候选路径是
   `<prefix>/libexec/<程序文件名>/openxplorer-admin-delete` 和 `<prefix>/libexec/openxplorer-admin-delete`。
-  `wrapGAppsHook4` 包装后实际可执行文件叫 `.openxplorer-wrapped`，第一候选不再匹配，所以包定义把助手从
-  上游的 `libexec/openxplorer/` 挪到 `libexec/` 下（第二候选），并同步改写 polkit action 的 exec.path。
+  deb 已经把它直接放在 `libexec/` 下；`wrapGAppsHook4` 包装后实际可执行文件叫 `.openxplorer-wrapped`，
+  第一候选不再匹配，但第二候选正好命中，不用挪文件，只需同步改写 polkit action 的 exec.path。
   要让 `admin://` 下「永久删除整个文件夹」可用，消费方需要 `security.polkit.enable = true`、把本包放进
   `environment.systemPackages`（polkit action 经系统 profile 的 `share/polkit-1/actions` 可见），并且
   `pkexec` 在 PATH 上（NixOS 的 polkit 提供）。

@@ -67,13 +67,13 @@
   proxy ? "",
 }:
 let
-  version = "2026.3.2";
+  version = "2026.3.2.1";
 
   # 上游每个架构资产一个 sha256，分别钉住（值与 JetBrains 自己的
   # CLion-<版本>[-aarch64].tar.gz.sha256 里的 hex 一致）。
   # 这两行是 update.sh 的固定锚点，改格式前先看 update.sh。
-  outputHash_x86_64 = "9e9217819580b50eb3deeb322c8a03d23657666991225815033781020c5df4b4";
-  outputHash_aarch64 = "4bf4ef0965e15b7d85c33e2f2b49a2dc0f3970d3137b04c3dbedcdc00caeb3c7";
+  outputHash_x86_64 = "5d49fcf318a7fe14c07bb823453baa72c9fc462aa480a10580522957de171650";
+  outputHash_aarch64 = "fa7d99c0ae15d65f9d4ed9ef7fc10f6fb3b6122f3b636bded4180fecf6e1e08f";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
   jbArch = if isAarch64 then "-aarch64" else "";

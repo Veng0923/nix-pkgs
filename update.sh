@@ -67,7 +67,7 @@ pkg_assets() {
       printf '  outputHash_aarch64|https://github.com/jm2/transom/releases/download/%s/transom-linux-aarch64.AppImage\n' "$3"
       ;;
     openxplorer-bin)
-      printf '    outputHash|https://github.com/AKolenda/openxplorer/releases/download/%s/openxplorer-%s-1-x86_64.pkg.tar.zst\n' "$3" "$2"
+      printf '    outputHash|https://github.com/AKolenda/openxplorer/releases/download/%s/openxplorer_%s_all.deb\n' "$3" "$2"
       ;;
     kuku-remote-lite-bin)
       printf '  outputHash_x86_64|https://github.com/kukuvm/kuku-remote/releases/download/%s/KuKu-Remote-Lite-linux-amd64.deb\n' "$3"

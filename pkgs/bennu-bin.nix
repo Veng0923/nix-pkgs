@@ -31,7 +31,7 @@
   proxy ? "",
 }:
 let
-  version = "0.6.1";
+  version = "0.6.2";
 
   # 这些库不在 ELF 的 DT_NEEDED 里，是 winit / iced / wgpu 运行时 dlopen 的：
   #   libwayland-client.so.0 / libwayland-cursor.so.0 / libwayland-egl.so.1（wayland）
@@ -69,7 +69,7 @@ let
     outputHashMode = "flat"; # $out 就是那个 .tar.xz 本体
     outputHashAlgo = "sha256";
     # 与 AUR bennu-bin 的 sha256sums_x86_64 一致（已下载核对）
-    outputHash = "a0bfd1b5ce8915c1f640c05b728b2103e8e1a41cbefb98bb3fe15f31632d7441";
+    outputHash = "117cd4c1fb2b2abe1e885a49f42baede6c4a8ea02004ef9e8d8c2b21810b831b";
 
     nativeBuildInputs = [ curl ];
     # 沙箱里没有 /etc/ssl，curl 得显式指向 CA 包
