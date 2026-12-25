@@ -2,13 +2,13 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / pure-clash-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
 # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
-# openxplorer-bin / bennu-bin / winc-bin 只有一个 x86_64 资产。
+# openxplorer-bin / bennu-bin / winc-bin / pure-clash-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）；
 # ironrdp-viewer-bin 上游也提供 .sha256 sidecar，同样只取校验和文件。
@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin)
+all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin pure-clash-bin)
 
 pkg_repo() {
   case "$1" in
@@ -37,6 +37,7 @@ pkg_repo() {
     clion-bin) echo "jetbrains/CL" ;;
     # 同一个仓库按包前缀分别发 tag，repo#tag前缀 的形式让 fetch_latest 过滤对应包的 release
     ironrdp-viewer-bin) echo "Devolutions/IronRDP#ironrdp-viewer-v" ;;
+    pure-clash-bin) echo "prime-zt/pure-clash" ;;
   esac
 }
 
@@ -95,6 +96,9 @@ pkg_assets() {
     ironrdp-viewer-bin)
       printf '  outputHash_x86_64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
       printf '  outputHash_aarch64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
+      ;;
+    pure-clash-bin)
+      printf '    outputHash|https://github.com/prime-zt/pure-clash/releases/download/v%s/pure-clash_%s-1_amd64.deb\n' "$2" "$2"
       ;;
   esac
 }
