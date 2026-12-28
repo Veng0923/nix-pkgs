@@ -27,7 +27,7 @@
   proxy ? "",
 }:
 let
-  version = "0.3.1030";
+  version = "0.4.0";
 
   # 这些库不在 ELF 的 DT_NEEDED 里，是 winit / CPUI / fontconfig 运行时 dlopen 的
   # （二进制里能查到 libX11.so.6、libX11-xcb.so.1、libXcursor.so.1、libXi.so.6、
@@ -67,7 +67,7 @@ let
     outputHashMode = "flat"; # $out 就是那个 .pkg.tar.zst 本体
     outputHashAlgo = "sha256";
     # 上游 release 资产的 sha256（由 update.sh 下载重算核对）
-    outputHash = "a760ab2a3c48cc41ef26f657c8a8bd2a43f4efa265f350e2b8116553f81c5e0b";
+    outputHash = "a92c8dde7c4795e6f56bb2e5e0bff7067904d5f922ca5c8d363b7edda18984f9";
 
     nativeBuildInputs = [ curl ];
     # 沙箱里没有 /etc/ssl，curl 得显式指向 CA 包
