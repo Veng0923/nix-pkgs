@@ -21,13 +21,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `clion-bin` | CLion（JetBrains 的 C/C++ IDE，**unfree**）的官方 Linux tarball 预编译包：nixpkgs 的 `clion` 卡在 2026.2.4.1 且被标 knownVulnerabilities（CVE-2026-111497 / CVE-2026-114938），这里直接取最新 2026.3.x，**保留 tarball 自带的 JBR 与 .NET runtime**（修复就在这两者里）；**x86_64 与 aarch64 双架构** |
 | `ironrdp-viewer-bin` | IronRDP Viewer（Devolutions 的 Rust RDP 实现里带窗口的 RDP 客户端，winit + softbuffer 软件渲染，无需 GPU / GTK）的预编译包，照上游 release 的 Linux tar.gz 转写；**x86_64 与 aarch64 双架构** |
 | `pure-clash-bin` | Pure Clash（Rust + Zed GPUI 写的轻量原生 Mihomo 桌面客户端，GPL-3.0，随包 1.19.34 内核与离线 Geo 数据）的预编译发行包，照上游 release 的 Debian 包转写 |
+| `clashlite-bin` | Clash Lite（Rust + NSH/GTK4 写的轻量桌面代理客户端，内置 Concord 内核与离线 Geo 数据，PolyForm Noncommercial 1.0.0 **unfree**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -41,14 +42,14 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin` 与 `ironrdp-viewer-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin` 与 `clashlite-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
-**unfree 提示**：`apifox-bin` 与 `clion-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
+**unfree 提示**：`apifox-bin`、`clion-bin` 与 `clashlite-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
 `nixpkgs.config.allowUnfree = true`（或加 `allowUnfreePredicate`）；没开时求值阶段就会失败。
 
 ## 单独构建
@@ -69,9 +70,10 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#apifox-bin --impure  # apifox-bin 是 unfree�
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree，必须带这两个
 nix build .#ironrdp-viewer-bin
 nix build .#pure-clash-bin
+NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 unfree，必须带这两个
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -84,6 +86,7 @@ nix build .#packages.aarch64-linux.plinth-bin              # 同上
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.apifox-bin --impure  # 同上（unfree）
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 同上（unfree）
 nix build .#packages.aarch64-linux.ironrdp-viewer-bin          # 同上
+NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clashlite-bin --impure  # 同上（unfree）
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
@@ -94,7 +97,7 @@ nix build .#packages.aarch64-linux.ironrdp-viewer-bin          # 同上
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix` 与 `pkgs/pure-clash-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix` 与 `pkgs/clashlite-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -115,6 +118,7 @@ APIFOX_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（
 CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clion-bin
 IRONRDP_VIEWER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # ironrdp-viewer-bin
 PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # pure-clash-bin
+CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clashlite-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -126,7 +130,7 @@ PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -152,6 +156,7 @@ systemd.services.nix-daemon.environment.APIFOX_PROXY = "socks5://127.0.0.1:1080"
 systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.IRONRDP_VIEWER_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.PURE_CLASH_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -172,6 +177,7 @@ apifox-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # api
 clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # clion 同理（但直连 CN CDN 更快，见备注）
 ironrdp-viewer-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # ironrdp-viewer 同理
 pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-clash 同理
+clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashlite 同理
 ```
 
 ## winc-bin 备注
@@ -600,6 +606,66 @@ pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-cl
   普通代理模式（不启用 TUN）不需要它；系统代理通过 `gsettings` / `kwriteconfig` 设置。
 - **许可证**：GPL-3.0（`gpl3Only`，自由软件）。随包 Mihomo 内核与 Geo 数据同样是 GPL-3.0，
   上游在 `kernel/1.19.34/` 与 `geodata/` 里附带了 LICENSE 与 NOTICE。
+
+## clashlite-bin 备注
+
+- **双架构**：上游每个 release 同时发 `ClashLite-<版本>-linux-x64.deb` 与
+  `ClashLite-<版本>-linux-arm64.deb`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256
+  各自钉住（与上游 `SHA256SUMS.txt` 一致）；`update.sh` 会一起重算。
+- **包里内容**：`libexec/clashlite/` 下是 deb 的整个 `/opt/clashlite` 树：
+  `clashlite`（Rust + NSH/GTK4 主程序，约 20MB）、`concord`（随包 Concord 内核，约 39MB，
+  GPL-3.0-or-later）、`GeoSite.dat`、`Country.mmdb`、`assets/fonts/MiSansVF.ttf`、
+  `icon.png` 与 LICENSE / NOTICE；`bin/clashlite` 是包装器（不是 ELF），
+  `share/applications/clashlite.desktop`、`share/icons/hicolor/*`、
+  `share/metainfo/io.github.clashlite.clashlite.appdata.xml` 与 `share/doc/clashlite/`。
+  构建时把 desktop 里 Debian 的 `Exec=/usr/bin/clashlite` 改成 store 绝对路径。
+- **资源按 current_exe 同级查找**：上游 Linux 在 `current_exe()` 的父目录找 `concord`、
+  `GeoSite.dat`、`Country.mmdb`（与 `assets/fonts/`），所以真实 ELF 与它们一起放进
+  `libexec/clashlite/`；`/proc/self/exe` 解析到真实路径后仍能找齐资源，不用 wrapper 的
+  LD_LIBRARY_PATH。
+- **为什么只手动包 bin/clashlite**：`wrapGAppsHook4` 会递归包住 `$out/libexec` 下所有可执行文件，
+  把 `concord` 也换成 shell 包装脚本；主程序启动内核前会按编译进去的 SHA-256 校验 `concord`，
+  被包装后校验会失败。因此设了 `dontWrapGApps = true`，只在 `postFixup` 用 `makeWrapper`
+  包 `bin/clashlite`，给它补上 GTK4 的 GSettings schema / gdk-pixbuf / GIO 环境，并把
+  `curl`、`gsettings`（glib）、`secret-tool`（libsecret）前置到 PATH（订阅下载、检查更新、
+  GNOME 系统代理、加密保存订阅链接用；上游 deb 假设这些命令由 Debian 基础系统提供）。
+- **concord 被 autoPatchelf 改写后同步改写主程序内嵌哈希**：上游主程序启动内核前会用
+  `verify_core` 把 `concord` 的 SHA-256 与编译进主程序的 `CONCORD_SHA256` 比对；而
+  autoPatchelf 必须把 `concord` 的 interpreter 从写死的 `/lib64/ld-linux-x86-64.so.2`
+  改到 nixpkgs 的 glibc，并给 `libstdc++` / `libgcc_s` 补上 RUNPATH，文件哈希会变。
+  构建时在 installPhase 先记录上游原始哈希，autoPatchelf 之后在 postFixupHooks 里把
+  主程序里的 64 字节哈希字面量原地替换成 patched concord 的哈希，所以校验仍能通过
+  （随包 `Concord-NOTICE.txt` 里的 SHA-256 仍是上游原始资产的哈希）。
+- **运行时库**：DT_NEEDED 的 `libgtk-4` / `libgraphene-1.0` / `libpango(-cairo/-ft2)` /
+  `libcairo` / `libharfbuzz` / `libfontconfig` / `libglib` / `libgobject` / `libgio` /
+  `libgcc_s`，以及 `concord` 的 `libstdc++` / `libgcc_s`，都由 autoPatchelfHook 写进 RPATH；
+  不用 wrapper 的 LD_LIBRARY_PATH。
+- **TUN 在 NixOS 上不可用（UI 里授权会失败）**：上游 Linux TUN 授权从 `/usr/bin/pkexec`
+  或 `/bin/pkexec` 调 root shell，把随包 `concord` 复制到硬编码的
+  `/usr/local/lib/clashlite/concord`，再 `chown 0:<用户组>`、`chmod 750`、
+  `setcap cap_net_admin=ep`。NixOS 没有 `/usr/bin/pkexec`（polkit 的 pkexec 在
+  `/run/wrappers/bin/`），也没有可写的 `/usr/local` 布局，所以应用内 TUN 授权在这个包里用不了；
+  普通代理模式（本地混合端口 + 系统代理）不受影响。
+- **系统代理**：GNOME 走 `gsettings`（已在包装器的 PATH 里）；KDE 走 `kwriteconfig6/5` /
+  `kreadconfig6/5` 与 `dbus-send`（由 KDE 桌面自身提供，本包不打包，非 KDE 环境不可用）。
+- **别用应用内自更新 / 安装更新**：Nix 下 store 只读；应用内更新下载 deb/rpm 后依赖
+  `/usr/bin/pkexec` 与 `dpkg`/`rpm` 安装，NixOS 上装不上。升级走 `update.sh` +
+  `nix flake update nix-pkgs`。
+- **登录自启会在升级后失效，需要重新开关一次**：NSH 的「Launch at login」写
+  `~/.config/autostart/app.clashlite.desktop`，其中 `Exec` / `TryExec` 是当前真实 ELF 的
+  store 绝对路径（`.../libexec/clashlite/clashlite`）；包升级后 store 路径变化，旧条目会被
+  认成「未启用」，需要在设置里重新开关一次。该自启条目直接启动真实 ELF，不经过包装器，
+  所以拿不到上面 PATH / GSettings schema 环境（一般启动不受影响；若自启时异常，可删掉该文件、
+  在桌面环境里改为启动 `bin/clashlite` 包装器）。
+- **可选组件不打包**：KDE 系统代理所需的 kwriteconfig / kreadconfig / dbus-send、打开外链/目录的
+  `xdg-utils`、原生文件对话框的 `xdg-desktop-portal`、通知守护进程、字体（系统 fontconfig；
+  包内只带 Windows 用的 MiSans 子集）、GPU 驱动都由系统提供；GNOME 托盘图标需要
+  AppIndicator 扩展（上游提示）。
+- **许可证**：主程序 PolyForm Noncommercial 1.0.0（非自由软件，源可用但限制商用），
+  nixpkgs 没有对应 license 条目，本包按 `unfree` 处理——消费方要
+  `nixpkgs.config.allowUnfree = true`，独立构建要
+  `NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure`。随包 Concord 内核是
+  GPL-3.0-or-later。
 
 ## 加一个包
 
