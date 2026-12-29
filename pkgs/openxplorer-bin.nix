@@ -34,7 +34,7 @@
   proxy ? "",
 }:
 let
-  version = "2.1.10";
+  version = "2.1.11";
 
   url = "https://github.com/AKolenda/openxplorer/releases/download/v${version}/openxplorer_${version}_all.deb";
 
@@ -57,7 +57,7 @@ let
     outputHashMode = "flat"; # $out 就是那个 .deb 本体
     outputHashAlgo = "sha256";
     # 上游 release 资产的 sha256（由 update.sh 下载重算核对）
-    outputHash = "02a736c995f43300ae6024e34304de04d34f63b883a2d4c6d54507324d0bebb7";
+    outputHash = "994541a5302fef3c4b1d134d2ffd38df21a86bd7955a8fe4ecd651262afbb298";
 
     nativeBuildInputs = [ curl ];
     # 沙箱里没有 /etc/ssl，curl 得显式指向 CA 包
