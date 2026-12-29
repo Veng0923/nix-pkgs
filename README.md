@@ -22,13 +22,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `ironrdp-viewer-bin` | IronRDP Viewer（Devolutions 的 Rust RDP 实现里带窗口的 RDP 客户端，winit + softbuffer 软件渲染，无需 GPU / GTK）的预编译包，照上游 release 的 Linux tar.gz 转写；**x86_64 与 aarch64 双架构** |
 | `pure-clash-bin` | Pure Clash（Rust + Zed GPUI 写的轻量原生 Mihomo 桌面客户端，GPL-3.0，随包 1.19.34 内核与离线 Geo 数据）的预编译发行包，照上游 release 的 Debian 包转写 |
 | `clashlite-bin` | Clash Lite（Rust + NSH/GTK4 写的轻量桌面代理客户端，内置 Concord 内核与离线 Geo 数据，PolyForm Noncommercial 1.0.0 **unfree**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
+| `skwir-bin` | Skwir（Rust + Zed GPUI 写的文件管理器，Apache-2.0；内置全部 helper、skwird、随包库与字体）的完整预编译包，照上游 release 的 `skwir-<版本>-linux-<arch>.tar.zst` 转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -42,11 +43,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin` 与 `clashlite-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin` 与 `skwir-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 **unfree 提示**：`apifox-bin`、`clion-bin` 与 `clashlite-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
@@ -71,9 +72,10 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree�
 nix build .#ironrdp-viewer-bin
 nix build .#pure-clash-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 unfree，必须带这两个
+nix build .#skwir-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -87,6 +89,7 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.apifox-bin --impure  #
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 同上（unfree）
 nix build .#packages.aarch64-linux.ironrdp-viewer-bin          # 同上
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clashlite-bin --impure  # 同上（unfree）
+nix build .#packages.aarch64-linux.skwir-bin             # 同上
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
@@ -97,7 +100,7 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clashlite-bin --impure
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix` 与 `pkgs/clashlite-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix` 与 `pkgs/skwir-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -119,6 +122,7 @@ CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（
 IRONRDP_VIEWER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # ironrdp-viewer-bin
 PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # pure-clash-bin
 CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clashlite-bin
+SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）           # skwir-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -130,7 +134,7 @@ CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -157,6 +161,7 @@ systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.IRONRDP_VIEWER_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.PURE_CLASH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.SKWIR_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -178,6 +183,7 @@ clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # cli
 ironrdp-viewer-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # ironrdp-viewer 同理
 pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-clash 同理
 clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashlite 同理
+skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir 同理
 ```
 
 ## winc-bin 备注
@@ -666,6 +672,49 @@ clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashl
   `nixpkgs.config.allowUnfree = true`，独立构建要
   `NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure`。随包 Concord 内核是
   GPL-3.0-or-later。
+
+## skwir-bin 备注
+
+- **双架构、取完整 tarball**：上游每个 release 同时发 x86_64 与 aarch64 的
+  `skwir-<版本>-linux-<arch>.tar.zst`，它就是 AppImage 里那棵 `usr/` 树（并额外带
+  `skwird`），包含 `skwir` / `skw` 主程序、全部 helper（`lib/skwir/skwir-*-worker`）、
+  随包库（FFmpeg / GStreamer / PDFium / Poppler / MuPDF / DjVuLibre / libheif 等）、
+  字体、desktop / metainfo / portal 定义，相当于上游 `skwir` / `skwir-full` tier 的合集，
+  不装拆分的 deb / Arch 子包。
+- **布局**：tarball 的 `usr/` 平铺进 `$out`（`bin/`、`lib/`、`share/`）；原树的相对布局
+  （`bin/skwir` 的 `$ORIGIN:$ORIGIN/../lib`，worker 的 `$ORIGIN:$ORIGIN/..`）保持不变，
+  `autoPatchelfHook` 打开 `--preserve-origin`，随包库仍从自己的树里找。
+- **宿主 ABI 库走 nixpkgs**：上游 AppImage 构建时明确不打包 libGL / libEGL / libdrm /
+  libgbm / libX11 / libxcb / libasound / fontconfig / freetype / libstdc++ / glibc 等
+  （要与宿主驱动、字体缓存和 glibc 匹配），这里由 `buildInputs` 提供；winit / wgpu 运行时
+  dlopen 的 X11 / Wayland 库写进 `runtimeDependencies`（RPATH），不靠 wrapper 的
+  `LD_LIBRARY_PATH`。
+- **删掉随包的 libvulkan.so.1**：tarball 里的旧 loader 找不到 NixOS 的
+  `/run/opengl-driver/share/vulkan/icd.d`；构建时删掉它，`autoPatchelfHook` 会把 wgpu
+  dlopen 的 `libvulkan.so.1` 链到 nixpkgs 的 `vulkan-loader`（上游自己的 Nix 包也是这么做的）。
+  显卡驱动仍由系统的 `hardware.graphics` 提供。
+- **GVfs / `gio`（smb:// 等远程位置）**：`skwir` 的 remote 插件先在自己 PATH 里找 `gio`
+  才会启用 GVfs 连接器（`find_program("gio")`）；找不到就一路落到 fstab，报
+  「/etc/fstab 中没有指向它且您可以挂载的条目」。NixOS 的 `services.gvfs` 只提供
+  gvfs 守护进程与 D-Bus 激活文件，不把 `glib` 的 `bin` 放进 PATH，所以 `bin/skwir`
+  用 `wrapProgram` 把 nixpkgs 的 `glib`（`gio`）前置到 PATH（wrapper 保留 argv0，见下）；
+  远程后端仍需系统开启 `services.gvfs.enable`（smb 支持已编进 nixpkgs gvfs），
+  sshfs / rclone / kio-fuse / kmtpd 等其它连接器由用户按需安装。
+- **`skw` 与 portal**：`bin/skw` 是指向 `bin/skwir`（shell wrapper）的软链，wrapper 用
+  `exec -a "$0"` 保留调用名（按 argv[0] 走 `skwir view`）；
+  desktop 的 `Exec=skwir` 与 portal service 的 `/usr/bin/skwir` 在构建时改成 store 绝对路径。
+- **SMB 地址里的 share 名要写小写**：GVfs 的 SMB URI 映射会把 server 和 share 名转成小写
+  （`gvfs` 的 `smb://host/Users` 挂出来桥接文件夹是 `smb-share:...,share=users,...`），
+  而 skwir 0.11.0 判断「server 的路径在挂载之下」时按大小写敏感比较；地址里写 `Users/...`
+  会匹配不上 `/users/`，结果打开的是共享根目录而不是所配的子路径。把地址里的 share 名
+  写成小写（如 `smb://lsf@host:4415/users/lsf/Documents/...`）即可直接打开该路径。
+- **随包 `skwird`**：tarball 里带了文件索引服务 `skwird`（`bin/skwird`），按需自行启动；
+  skwir 的完整搜索功能会用到它。
+- **上游 Nix 包**：上游仓库自带 `tools/package/nix/package.nix`（从源码编译、只装
+  `base` / `skwir` / `full` tier），本仓库按既有约定只收预编译包，故未采用。
+- **许可证**：主体 Apache-2.0，随包组件另含 LGPL-2.1-only（ogeom）、
+  LGPL-3.0-or-later（libheif）、GPL-3.0-only（DjVuLibre / Poppler）、
+  AGPL-3.0-or-later（MuPDF），与上游 Nix 包的 license 列表一致，均为自由软件。
 
 ## 加一个包
 
