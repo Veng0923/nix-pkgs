@@ -2,13 +2,13 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（bennu-bin / winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / openxplorer-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / pure-clash-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
 # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
-# openxplorer-bin / bennu-bin / winc-bin / pure-clash-bin / scoria-bin 只有一个 x86_64 资产。
+# winc-bin / scoria-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）；
 # ironrdp-viewer-bin 上游也提供 .sha256 sidecar，同样只取校验和文件。
@@ -17,17 +17,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(bennu-bin winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin openxplorer-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin pure-clash-bin clashlite-bin skwir-bin scoria-bin opensidian-bin)
+all_pkgs=(winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin clashlite-bin skwir-bin scoria-bin opensidian-bin)
 
 pkg_repo() {
   case "$1" in
-    bennu-bin) echo "nsjsv/Bennu" ;;
     winc-bin) echo "DEEIX-AI/Winc" ;;
     navop-bin) echo "feigeCode/navop" ;;
     lamco-rdp-server-bin) echo "lamco-admin/lamco-rdp-server" ;;
     shotori-bin) echo "shotori-screenshot/shotori" ;;
     transom-bin) echo "jm2/transom" ;;
-    openxplorer-bin) echo "AKolenda/openxplorer" ;;
     kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
     openidea-bin) echo "l0ng-ai/openidea" ;;
     plinth-bin) echo "DEEIX-AI/plinth" ;;
@@ -37,7 +35,6 @@ pkg_repo() {
     clion-bin) echo "jetbrains/CL" ;;
     # 同一个仓库按包前缀分别发 tag，repo#tag前缀 的形式让 fetch_latest 过滤对应包的 release
     ironrdp-viewer-bin) echo "Devolutions/IronRDP#ironrdp-viewer-v" ;;
-    pure-clash-bin) echo "prime-zt/pure-clash" ;;
     clashlite-bin) echo "ClashLite/Clash-Lite" ;;
     skwir-bin) echo "skwir-org/skwir" ;;
     scoria-bin) echo "RAGTUX-COM/Scoria" ;;
@@ -52,9 +49,6 @@ pkg_repo() {
 # $1 包名，$2 版本号（去掉 v 前缀），$3 上游原始 tag
 pkg_assets() {
   case "$1" in
-    bennu-bin)
-      printf '    outputHash|https://github.com/nsjsv/Bennu/releases/download/%s/bennu-%s-x86_64.tar.xz\n' "$3" "$2"
-      ;;
     winc-bin)
       printf '    outputHash|https://github.com/DEEIX-AI/Winc/releases/download/%s/winc-%s-1-x86_64.pkg.tar.zst\n' "$3" "$2"
       ;;
@@ -73,9 +67,6 @@ pkg_assets() {
     transom-bin)
       printf '  outputHash_x86_64|https://github.com/jm2/transom/releases/download/%s/transom-linux-x86_64.AppImage\n' "$3"
       printf '  outputHash_aarch64|https://github.com/jm2/transom/releases/download/%s/transom-linux-aarch64.AppImage\n' "$3"
-      ;;
-    openxplorer-bin)
-      printf '    outputHash|https://github.com/AKolenda/openxplorer/releases/download/%s/openxplorer_%s_all.deb\n' "$3" "$2"
       ;;
     kuku-remote-lite-bin)
       printf '  outputHash_x86_64|https://github.com/kukuvm/kuku-remote/releases/download/%s/KuKu-Remote-Lite-linux-amd64.deb\n' "$3"
@@ -100,9 +91,6 @@ pkg_assets() {
     ironrdp-viewer-bin)
       printf '  outputHash_x86_64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-x64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
       printf '  outputHash_aarch64|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz|https://github.com/Devolutions/IronRDP/releases/download/%s/ironrdp-viewer-%s-linux-arm64.tar.gz.sha256\n' "$3" "$2" "$3" "$2"
-      ;;
-    pure-clash-bin)
-      printf '    outputHash|https://github.com/prime-zt/pure-clash/releases/download/v%s/pure-clash_%s-1_amd64.deb\n' "$2" "$2"
       ;;
     clashlite-bin)
       printf '  outputHash_x86_64|https://github.com/ClashLite/Clash-Lite/releases/download/%s/ClashLite-%s-linux-x64.deb\n' "$3" "$2"

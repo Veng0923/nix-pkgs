@@ -7,20 +7,17 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 
 | 包 | 说明 |
 |----|------|
-| `bennu-bin` | Bennu 文件管理器（Rust + Iced）的预编译发行包，照 AUR 的 `bennu-bin` 转写 |
 | `winc-bin` | Winc 代码编辑器（Rust + 自研 CPUI 工具包）的预编译发行包，照上游 release 的 Arch 包转写 |
 | `navop-bin` | Navop 一体化远程工作台（数据库 / SSH / SFTP / 终端 / 远程桌面 / 监控 / AI）的预编译发行包，照 AUR 的 `navop-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
-| `openxplorer-bin` | OpenXplorer（Windows 11 文件资源管理器风格的 GTK 4 文件管理器，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写（2.1.10 起上游不再发 Arch 包） |
 | `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `openidea-bin` | OpenIDEA（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 IDE，IntelliJ IDEA 风格键位与工具窗口，Apache-2.0）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `plinth-bin` | Plinth（纯 Rust 写、无 WebView 的本地优先 Markdown 编辑器，GPL-3.0-or-later）的预编译发行包，照上游 release 的 Arch 包转写；**x86_64 与 aarch64 双架构** |
 | `apifox-bin` | Apifox（API 文档 / 调试 / Mock / 自动化测试一体化工具，**unfree**）的 Linux 预编译包，照官网 `latest.zip` 里的 AppImage 用 `appimageTools.wrapType2` 包装；**x86_64 与 aarch64 双架构** |
 | `clion-bin` | CLion（JetBrains 的 C/C++ IDE，**unfree**）的官方 Linux tarball 预编译包：nixpkgs 的 `clion` 卡在 2026.2.4.1 且被标 knownVulnerabilities（CVE-2026-111497 / CVE-2026-114938），这里直接取最新 2026.3.x，**保留 tarball 自带的 JBR 与 .NET runtime**（修复就在这两者里）；**x86_64 与 aarch64 双架构** |
 | `ironrdp-viewer-bin` | IronRDP Viewer（Devolutions 的 Rust RDP 实现里带窗口的 RDP 客户端，winit + softbuffer 软件渲染，无需 GPU / GTK）的预编译包，照上游 release 的 Linux tar.gz 转写；**x86_64 与 aarch64 双架构** |
-| `pure-clash-bin` | Pure Clash（Rust + Zed GPUI 写的轻量原生 Mihomo 桌面客户端，GPL-3.0，随包 1.19.34 内核与离线 Geo 数据）的预编译发行包，照上游 release 的 Debian 包转写 |
 | `clashlite-bin` | Clash Lite（Rust + NSH/GTK4 写的轻量桌面代理客户端，内置 Concord 内核与离线 Geo 数据，PolyForm Noncommercial 1.0.0 **unfree**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `skwir-bin` | Skwir（Rust + Zed GPUI 写的文件管理器，Apache-2.0；内置全部 helper、skwird、随包库与字体）的完整预编译包，照上游 release 的 `skwir-<版本>-linux-<arch>.tar.zst` 转写；**x86_64 与 aarch64 双架构** |
 | `scoria-bin` | Scoria（Rust + GPUI 写的本地知识库，直接打开 Obsidian vault：同目录、同 `.obsidian` 配置、同 Markdown / canvas / bases，无导入转换，MIT）的预编译发行包，照上游 release 的 Linux tar.gz 转写；vault 的 Git 同步与「默认应用打开」需要外部 `git` / `xdg-open`，已在 wrapper 里前置 |
@@ -45,7 +42,7 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`）
+# 挂 overlay 之后包名直接可用（`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
@@ -58,21 +55,18 @@ x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写
 ## 单独构建
 
 ```bash
-nix build .#bennu-bin      # 只构建这个包，比整机 build 快得多
-nix shell .#bennu-bin      # 临时试用
-nix build .#winc-bin
+nix build .#winc-bin       # 只构建这个包，比整机 build 快得多
+nix shell .#winc-bin       # 临时试用
 nix build .#navop-bin      # 当前机器的架构
 nix build .#lamco-rdp-server-bin
 nix build .#shotori-bin
 nix build .#transom-bin
-nix build .#openxplorer-bin
 nix build .#kuku-remote-lite-bin
 nix build .#openidea-bin
 nix build .#plinth-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#apifox-bin --impure  # apifox-bin 是 unfree，必须带这两个
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clion-bin --impure   # clion-bin 是 unfree，必须带这两个
 nix build .#ironrdp-viewer-bin
-nix build .#pure-clash-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 unfree，必须带这两个
 nix build .#skwir-bin
 nix build .#scoria-bin
@@ -97,35 +91,32 @@ nix build .#packages.aarch64-linux.skwir-bin             # 同上
 nix build .#packages.aarch64-linux.opensidian-bin       # 同上
 ```
 
-`bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` / `scoria-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
+`winc-bin` / `scoria-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
 除 `clion-bin`、`apifox-bin` 外，其余包的发布包都在 GitHub Releases 上、国内直连不通；
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
-`file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix` 与 `pkgs/opensidian-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/winc-bin.nix`、
+`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix` 与 `pkgs/opensidian-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
 不该再叠一层代理。需要代理时由调用方**注入**，优先级（变量按包分开、`no_proxy` 同表透传）：
 
 ```
-BENNU_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # bennu-bin
 WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # winc-bin
 NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # navop-bin
 LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
 SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
 TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # transom-bin
-OPENXPLORER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # openxplorer-bin
 KUKU_REMOTE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # kuku-remote-lite-bin
 OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # openidea-bin
 PLINTH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # plinth-bin
 APIFOX_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # apifox-bin
 CLION_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clion-bin
 IRONRDP_VIEWER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # ironrdp-viewer-bin
-PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # pure-clash-bin
 CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clashlite-bin
 SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）           # skwir-bin
 SCORIA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # scoria-bin
@@ -141,7 +132,7 @@ OPENSIDIAN_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY
+# 其余同理，把变量名换成 WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -153,20 +144,17 @@ sudo nixos-rebuild switch --flake .#kvm \
 （同样受上面那个实验特性约束）：
 
 ```nix
-systemd.services.nix-daemon.environment.BENNU_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080";
-systemd.services.nix-daemon.environment.OPENXPLORER_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.KUKU_REMOTE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENIDEA_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.PLINTH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.APIFOX_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLION_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.IRONRDP_VIEWER_PROXY = "socks5://127.0.0.1:1080";
-systemd.services.nix-daemon.environment.PURE_CLASH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SKWIR_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SCORIA_PROXY = "socks5://127.0.0.1:1080";
@@ -176,21 +164,18 @@ systemd.services.nix-daemon.environment.OPENSIDIAN_PROXY = "socks5://127.0.0.1:1
 ### 改包参数（要改文件）
 
 ```nix
-bennu-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 用代理
-bennu-bin.override { proxy = ""; }                          # 显式直连（与默认一致，写出来只为自证）
-winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }    # winc 同理
+winc-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # 用代理
+winc-bin.override { proxy = ""; }                          # 显式直连（与默认一致，写出来只为自证）
 navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
 lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
 shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
 transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 同理
-openxplorer-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # openxplorer 同理
 kuku-remote-lite-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # kuku-remote-lite 同理
 openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # openidea 同理
 plinth-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # plinth 同理
 apifox-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # apifox 同理
 clion-bin.override { proxy = "socks5://127.0.0.1:1080"; }                  # clion 同理（但直连 CN CDN 更快，见备注）
 ironrdp-viewer-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # ironrdp-viewer 同理
-pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-clash 同理
 clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashlite 同理
 skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir 同理
 scoria-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # scoria 同理
@@ -302,64 +287,6 @@ opensidian-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # opens
   `share/mime/packages/io.github.jm2.Transom.xml`、`share/metainfo/`。AppDir 里那整棵 Adwaita 图标不搬。
 - **只做 RDP**，没有 VNC/SSH/SPICE，也没有插件；界面是 GTK4/libadwaita。
 - **目前是 0.1.x Alpha**（上游自己标的），发布节奏快；升级走 `update.sh` + `nix flake update nix-pkgs`。
-
-## openxplorer-bin 备注
-
-- **单架构**：上游早期 release 同时发 x86_64 的 Arch 包（`openxplorer-<版本>-1-x86_64.pkg.tar.zst`），
-  但 2.1.10 起不再发 Arch 资产，只剩 Debian 包（`openxplorer_<版本>_all.deb`，虽然写着
-  `Architecture: all`，内容仍只有 x86_64 二进制；另有 rpm / AppImage / Flatpak）。本仓库因此改取 deb
-  （解包后把 `/opt/openxplorer/{bin,libexec}` 摊平到 `$out/bin`、`$out/libexec`），只有
-  `packages.x86_64-linux.openxplorer-bin`，没有 aarch64 入口。
-- **包里内容**：`bin/openxplorer`（GTK 4 主程序，约 46MB）、`bin/openxplorer-mount-share`（SMB
-  持久挂载助手）、`bin/winspace` 与 `bin/winspace-mount-share`（上游兼容旧命令的符号链接）、
-  `libexec/openxplorer-admin-delete`（管理员永久删除助手，见下）、
-  `lib/systemd/user-environment-generators/60-openxplorer-file-dialogs`、
-  `share/applications/io.winspace.Development.desktop`、
-  `share/dbus-1/services/io.winspace.Development.service`、
-  `share/xdg-desktop-portal/portals/io.winspace.Development.portal`、
-  `share/polkit-1/actions/io.winspace.Development.policy`、hicolor 图标、metainfo、
-  `share/swcatalog/xml/openxplorer.xml`、14 种语言的 `.mo` 翻译，以及上游随包携带的许可证
-  （`share/doc/openxplorer`，含 LICENSE、Rust 依赖的许可证与版权说明）。
-  Debian 的自更新助手 `openxplorer-install-update`（apt-get 包装）及其 polkit action / 规则模板
-  在 NixOS 上用不了，构建时删掉。
-- **路径改写**：desktop 里所有裸 `Exec=openxplorer` / `TryExec=openxplorer` 改成 store 绝对路径；
-  D-Bus 会话激活文件的 `Exec=/usr/bin/openxplorer` 改成 store 绝对路径；polkit action 的
-  `org.freedesktop.policykit.exec.path` 从 `/opt/openxplorer/libexec/openxplorer-admin-delete`
-  改成 `$out/libexec/openxplorer-admin-delete`（见下一项）。
-- **管理员删除助手与 polkit**：主程序用 `current_exe()` 找 `openxplorer-admin-delete`，候选路径是
-  `<prefix>/libexec/<程序文件名>/openxplorer-admin-delete` 和 `<prefix>/libexec/openxplorer-admin-delete`。
-  deb 已经把它直接放在 `libexec/` 下；`wrapGAppsHook4` 包装后实际可执行文件叫 `.openxplorer-wrapped`，
-  第一候选不再匹配，但第二候选正好命中，不用挪文件，只需同步改写 polkit action 的 exec.path。
-  要让 `admin://` 下「永久删除整个文件夹」可用，消费方需要 `security.polkit.enable = true`、把本包放进
-  `environment.systemPackages`（polkit action 经系统 profile 的 `share/polkit-1/actions` 可见），并且
-  `pkexec` 在 PATH 上（NixOS 的 polkit 提供）。
-- **运行时库与 wrapper**：DT_NEEDED 的 `libgtk-4` / `libpango` / `libgdk_pixbuf` / `libcairo` /
-  `libgraphene` / `libgio` / `libgobject` / `libglib` / `libgstpbutils` / `libgstreamer` /
-  `libsoup-3` / `libsqlite3` / `libgcc_s` / `libm` / `libc` 由 autoPatchelfHook 写进 RPATH；
-  GSettings schema、gdk-pixbuf loader、GIO 模块（dconf 与 gvfs）与 GStreamer 插件路径由
-  `wrapGAppsHook4` 生成的包装器补齐（`bin/openxplorer` 是包装器，实际 ELF 是
-  `bin/.openxplorer-wrapped`）；`gvfs` 已作为依赖打进运行时闭包，wrapper 的 `XDG_DATA_DIRS`
-  也带上 `${gvfs}/share`。NixOS 侧要让 `smb://` / 回收站 / 设备列表正常工作，仍需
-  `services.gvfs.enable = true`（由它接线 gvfsd 的 D-Bus 服务与 systemd 单元）。
-- **别用应用内的自更新 / 检查更新装包**：主程序按可执行文件路径判断安装方式，`/nix/store/...`
-  会被认成 `Unpackaged`，走不到 Debian 包的 `/opt/openxplorer` 自更新分支；包里也没有 Debian 的
-  `openxplorer-install-update` 助手。应用会提示用系统包管理器或 GitHub Releases。升级走 `update.sh`
-  + `nix flake update nix-pkgs`。
-- **两个上游硬编码 `/usr/bin` 的功能在 NixOS 上不可用**（可选功能，不影响主程序浏览文件）：
-  - 「Show in folder」集成（`org.freedesktop.FileManager1`）：启用时写入的 D-Bus 服务文件与
-    autostart 条目里硬编码 `Exec=/usr/bin/winspace --filemanager-service`，NixOS 没有该路径。
-  - 「Set up network mount (SMB)」持久挂载助手：界面给出的命令硬编码
-    `sudo /usr/bin/openxplorer-mount-share ...`，助手自身又调用 `/usr/bin/systemctl` 与 `/usr/bin/getent`；
-    NixOS 上这些路径都不存在。`openxplorer-mount-share --help` 能跑，但按它建 systemd 单元的方式不适用。
-    通过 GVfs 浏览 SMB 共享不依赖这个助手（装 `gvfs` 等即可）。
-- **可选组件不打包**：手机（MTP）等要系统 gvfs 的对应后端并启用 `services.gvfs.enable`，记住 SMB 密码要
-  Secret Service（gnome-keyring / keepassxc），设为默认文件管理器要 `xdg-utils`，终端要桌面终端，
-  压缩包管理器要 `file-roller`，Share 的邮件 portal 要 `xdg-desktop-portal-gtk`，Details 里的音视频要
-  GStreamer 的 base / good 插件包（包内只带 `gst-plugins-base`，`gst-plugins-good` 等需系统另装）；
-  字体由系统 fontconfig 提供。Open and Save dialogs 的 opt-in 依赖
-  `share/xdg-desktop-portal/portals/io.winspace.Development.portal` 与 systemd 用户环境生成器，
-  需要系统 profile 合并 `share` / `lib/systemd/user-environment-generators` 后并在设置里手动开启。
-- **许可证**：AGPL-3.0-only（自由软件，非 unfree）。
 
 ## kuku-remote-lite-bin 备注
 
@@ -570,59 +497,6 @@ opensidian-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # opens
 - **构建基线**：上游 Linux 二进制在 Ubuntu 22.04 上构建，要求 glibc ≥ 2.35（NixOS 26.11 的
   glibc 满足）。
 - **许可证**：MIT OR Apache-2.0（自由软件，非 unfree）。
-
-## pure-clash-bin 备注
-
-- **单架构**：上游每个 release 只发 x86_64 的 Linux deb / rpm / AppImage（Windows 另有安装版与便携版），
-  没有 aarch64 资产，因此只有 `packages.x86_64-linux.pure-clash-bin`，没有 aarch64 入口。
-- **包里内容**：`libexec/pure-clash/pure-clash`（Rust + GPUI 主程序，约 40MB）、
-  `libexec/pure-clash/kernel/1.19.34/pc-mihomo`（随包 Mihomo 内核，静态 Go 二进制，约 62MB）、
-  `libexec/pure-clash/kernel/1.19.34/{LICENSE,NOTICE.md,manifest.json}`、
-  `libexec/pure-clash/geodata/{GeoSite.dat,GeoIP.dat,Country.mmdb,manifest.json,LICENSE,NOTICE.md}`、
-  `bin/pure-clash`（指向 `libexec` 真实 ELF 的符号链接）、
-  `share/applications/pure-clash.desktop`、`share/icons/hicolor/64x64/apps/pure-clash.png`、
-  `share/licenses/pure-clash/copyright`，以及 `share/fonts/pure-clash/PureClashUIFont1.otf`
-  （构建期从 Noto Sans CJK SC 可变字体切出的静态字重字体，见下一项）。
-  构建时把 desktop 里裸 `Exec=pure-clash` 改成 store 绝对路径。
-- **字重修正（字体偏细）**：上游 Linux 字体逻辑用 GPUI/cosmic-text 加载
-  `Noto Sans CJK SC` 这类可变字体时总按 `Weight::NORMAL`（400）建字体实例，
-  代码里的 `font_medium` / `font_semibold` 实际都会被压回 400，界面看起来偏细，
-  且应用内没有字体设置项。构建期用 fonttools 把 Noto Sans CJK SC 切成静态字重
-  （默认 500，可在消费方用 `pkgs.pure-clash-bin.override { fontWeight = 600; }` 调整），
-  改名为 `PureClashUIFont1` 放进 `share/fonts/`，并把主程序里唯一一处
-  `Noto Sans CJK SC` 字面量原地替换成等长的 `PureClashUIFont1`（不动 ELF 结构）。
-  **消费方必须把 `pure-clash-bin` 同时加进 NixOS 的 `fonts.packages`**，
-  系统 fontconfig 才会收录这个静态字体；例如：
-
-  ```nix
-  fonts.packages = [ pkgs.pure-clash-bin ];
-  # 原来的 environment.systemPackages / home-manager packages 照旧
-  ```
-
-  不加入 `fonts.packages` 时应用找不到 `PureClashUIFont1`，会退回下一个候选
-  `Noto Sans`（仍是可变字体、仍然偏细）。字体由构建期 `fonttools` 生成
-  （只依赖 nixpkgs 的 `noto-fonts-cjk-sans`，不新增运行时依赖，也不影响系统里
-  其他程序的 Noto 字体）。
-- **随包资源的相对路径**：上游在 Linux 上按 `current_exe()` 的父目录找 `kernel/<版本>/pc-mihomo`
-  与 `geodata/`，所以 deb 的 `/opt/pure-clash` 整棵树放进 `$out/libexec/pure-clash/`，
-  `bin/pure-clash` 只是符号链接；`current_exe()` 解析到真实路径后资源仍在同级目录，不用 wrapper。
-- **运行时库**：DT_NEEDED 的 `libxcb` / `libxkbcommon`(-x11) / `libgcc_s` 由 autoPatchelfHook 写进 RPATH；
-  wgpu 运行时 dlopen 的 `libwayland-client` / `libwayland-egl`、`libvulkan`、`libEGL` 走
-  `runtimeDependencies`；`/run/opengl-driver/lib`（Vulkan / EGL 驱动）走 `appendRunpaths`。
-  随包 `pc-mihomo` 是静态 ELF，autoPatchelfHook 会跳过它，文件内容保持原样，
-  与主程序里编译写入的 SHA-256 一致（Linux TUN 服务安装时会校验）。
-- **数据与配置在用户目录**：Linux 上 `app.json` / `profiles/` 在 `~/.config/pure-clash`，
-  geodata 缓存与 runtime 数据在 `~/.local/share/pure-clash`，日志在 `~/.local/state/pure-clash/log`，
-  首次启动会把随包 Geo 数据复制到可写数据目录（Nix store 只读不影响）。
-- **别用应用内的自更新**：Nix 下 store 只读，且上游按当前 exe 是否等于 `/opt/pure-clash/pure-clash`
-  判断安装形态，store 路径会被认成源码 / 未知来源，只会退回浏览器下载。升级走 `update.sh`
-  + `nix flake update nix-pkgs`。
-- **Linux TUN 是命令式安装**：首次开启 TUN 时应用会用 `pkexec` 把自己和随包内核复制到
-  `/usr/libexec/pure-clash-service`、`/usr/lib/pure-clash` 并写 `/etc/systemd/system/pure-clash-service.service`
-  （需系统有 polkit 与 systemd；这部分不经过 NixOS 声明式配置，卸载包也不会自动清理）。
-  普通代理模式（不启用 TUN）不需要它；系统代理通过 `gsettings` / `kwriteconfig` 设置。
-- **许可证**：GPL-3.0（`gpl3Only`，自由软件）。随包 Mihomo 内核与 Geo 数据同样是 GPL-3.0，
-  上游在 `kernel/1.19.34/` 与 `geodata/` 里附带了 LICENSE 与 NOTICE。
 
 ## clashlite-bin 备注
 
