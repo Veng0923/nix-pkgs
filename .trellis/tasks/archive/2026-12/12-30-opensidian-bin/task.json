@@ -1,0 +1,28 @@
+{
+  "id": "opensidian-bin",
+  "name": "opensidian-bin",
+  "title": "新增 opensidian-bin 预编译 Nix 包",
+  "description": "把 jpzk/opensidian 1.0.1（Rust + Tauri 2 的 vault 兼容 Markdown 笔记应用）上游 deb 封装成 opensidian-bin，x86_64 + aarch64 双架构",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "lsf",
+  "assignee": "lsf",
+  "createdAt": "2026-12-30",
+  "completedAt": "2026-12-30",
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "status": "completed"
+  }
+}

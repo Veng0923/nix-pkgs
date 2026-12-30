@@ -2,6 +2,8 @@
 
 # 开发者身份（每人不同）
 .developer
+# 开发者本地工作区（init_developer 生成）
+workspace/
 
 # 当前任务指针
 .current-task
