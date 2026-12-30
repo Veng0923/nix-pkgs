@@ -24,13 +24,14 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `clashlite-bin` | Clash Lite（Rust + NSH/GTK4 写的轻量桌面代理客户端，内置 Concord 内核与离线 Geo 数据，PolyForm Noncommercial 1.0.0 **unfree**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `skwir-bin` | Skwir（Rust + Zed GPUI 写的文件管理器，Apache-2.0；内置全部 helper、skwird、随包库与字体）的完整预编译包，照上游 release 的 `skwir-<版本>-linux-<arch>.tar.zst` 转写；**x86_64 与 aarch64 双架构** |
 | `scoria-bin` | Scoria（Rust + GPUI 写的本地知识库，直接打开 Obsidian vault：同目录、同 `.obsidian` 配置、同 Markdown / canvas / bases，无导入转换，MIT）的预编译发行包，照上游 release 的 Linux tar.gz 转写；vault 的 Git 同步与「默认应用打开」需要外部 `git` / `xdg-open`，已在 wrapper 里前置 |
+| `opensidian-bin` | Opensidian（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 vault 兼容 Markdown 笔记应用，图谱 / canvas / 社区插件，直接打开 Obsidian vault，GPL-3.0-or-later，**glibc ≥ 2.43**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 
 ## 结构
 
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -44,11 +45,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin` 与 `skwir-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin` 与 `opensidian-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 **unfree 提示**：`apifox-bin`、`clion-bin` 与 `clashlite-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
@@ -75,9 +76,10 @@ nix build .#pure-clash-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 unfree，必须带这两个
 nix build .#skwir-bin
 nix build .#scoria-bin
+nix build .#opensidian-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`、`packages.aarch64-linux.opensidian-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
@@ -92,6 +94,7 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clion-bin --impure  # 
 nix build .#packages.aarch64-linux.ironrdp-viewer-bin          # 同上
 NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clashlite-bin --impure  # 同上（unfree）
 nix build .#packages.aarch64-linux.skwir-bin             # 同上
+nix build .#packages.aarch64-linux.opensidian-bin       # 同上
 ```
 
 `bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` / `scoria-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
@@ -102,7 +105,7 @@ nix build .#packages.aarch64-linux.skwir-bin             # 同上
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix` 与 `pkgs/scoria-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix` 与 `pkgs/opensidian-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -126,6 +129,7 @@ PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认�
 CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clashlite-bin
 SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）           # skwir-bin
 SCORIA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # scoria-bin
+OPENSIDIAN_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）  # opensidian-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -137,7 +141,7 @@ SCORIA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -166,6 +170,7 @@ systemd.services.nix-daemon.environment.PURE_CLASH_PROXY = "socks5://127.0.0.1:1
 systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SKWIR_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SCORIA_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.OPENSIDIAN_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -189,6 +194,7 @@ pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-cl
 clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashlite 同理
 skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir 同理
 scoria-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # scoria 同理
+opensidian-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # opensidian 同理
 ```
 
 ## winc-bin 备注
@@ -757,6 +763,41 @@ scoria-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # scori
   + `nix flake update nix-pkgs`。
 - **许可证**：MIT（自由软件），随包只附上游 LICENSE，无随包第三方二进制。
 
+## opensidian-bin 备注
+
+- **双架构**：上游每个 release 同时发 `opensidian-<版本>-x86_64.deb` 与
+  `opensidian-<版本>-aarch64.deb`（注意资产名用的是 x86_64 / aarch64 而不是 amd64 / arm64；
+  另有 rpm / AppImage / Flatpak，本仓库取 FHS 布局的 deb，deb 装的就是与 AppImage
+  字节一致的同一份二进制），包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住
+  （与上游 release 的 SHA256SUMS / GitHub API digest 一致）；`update.sh` 会一起重算。
+- **包里内容**：`bin/opensidian`（Tauri 2 主程序，约 50MB，UI 资源已内嵌；实际 ELF 是
+  `wrapGAppsHook3` 包装后的 `bin/.opensidian-wrapped`）、
+  `share/applications/com.madewithtea.opensidian.desktop`、
+  `share/metainfo/com.madewithtea.opensidian.metainfo.xml`、hicolor 48–512 png + svg 图标。
+  构建时把 desktop 里裸的 `Exec=opensidian` 改成 store 绝对路径
+  （`Icon` / `StartupWMClass` / `Categories` 原样保留）。
+- **glibc ≥ 2.43**：上游在 Ubuntu 26 上构建，二进制符号要求 `GLIBC_2.43`（deb control 里
+  写的 `libc6 >= 2.39` 低报了）。本仓库 flake 钉的 nixos-26.11 是 glibc 2.44、消费方
+  `follows = "nixpkgs"` 同源时没问题；但**拿老 nixpkgs（glibc < 2.43，如 25.11）挂这个
+  overlay 会在运行时报符号缺失**，务必确认消费方 nixpkgs 的 glibc 版本。
+- **运行时库与 wrapper**：DT_NEEDED 的 `libgtk-3` / `libgdk-3` / `libgdk_pixbuf` /
+  `libpango(-cairo)` / `libcairo`（aarch64 还有一条 `libcairo-gobject`，同由 cairo 提供） /
+  `libglib` / `libgobject` / `libgio` / `libdbus-1` / `libwebkit2gtk-4.1` /
+  `libjavascriptcoregtk-4.1` / `libsoup-3` / `libgcc_s` 由 autoPatchelfHook 写进 RPATH
+  （本包 DT_NEEDED 没有 `libwayland-client`，与 openidea 不同，wayland 由 webkitgtk 传递；
+  无托盘、无 appindicator，不放 libayatana-appindicator）；
+  GSettings schema、gdk-pixbuf loader、GIO 模块与 GStreamer 插件路径由 `wrapGAppsHook3`
+  生成的包装器补齐（`bin/opensidian` 是包装器，实际 ELF 是 `bin/.opensidian-wrapped`）。
+- **音视频（录音回放 WebM/Opus）**：上游 deb 的 Depends 里有 `gstreamer1.0-plugins-good`，
+  包内带 `gst-plugins-base` + gstreamer；若回放异常，可在系统里加装 nixpkgs 的
+  `gst-plugins-good`（写进 wrapper 的插件路径）。
+- **别用应用内的检查更新 / 自动更新**：Nix 下 store 只读、也没有它期望的 dpkg / rpm
+  安装布局，应用内自更新装不上。升级走 `update.sh` + `nix flake update nix-pkgs`。
+- **可选组件不打包**：Agent（AI 聊天）要用户自备模型的网络访问，社区插件的系统级依赖
+  由插件自身决定；原生文件对话框要 `xdg-desktop-portal`，字体由系统 fontconfig 提供。
+  Templater 明确不支持用户脚本与系统命令，无外部命令需求。
+- **许可证**：GPL-3.0-or-later（自由软件，非 unfree；deb 的 copyright 文件明示）。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -772,7 +813,7 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 
 ```bash
 ./update.sh                                    # 自动查全部包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer 会更新两个架构的 sha256）
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer / clashlite / skwir / opensidian 会更新两个架构的 sha256）
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
