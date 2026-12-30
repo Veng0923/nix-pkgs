@@ -12,7 +12,7 @@
     #     inputs.nixpkgs.follows = "nixpkgs";
     #   };
     #   modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
-    # 之后包列表里直接写包名（如 `bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`）。
+    # 之后包列表里直接写包名（如 `bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`）。
     overlays.default = final: _prev: {
       bennu-bin = final.callPackage ./pkgs/bennu-bin.nix { };
       winc-bin = final.callPackage ./pkgs/winc-bin.nix { };
@@ -30,9 +30,10 @@
       pure-clash-bin = final.callPackage ./pkgs/pure-clash-bin.nix { };
       clashlite-bin = final.callPackage ./pkgs/clashlite-bin.nix { };
       skwir-bin = final.callPackage ./pkgs/skwir-bin.nix { };
+      scoria-bin = final.callPackage ./pkgs/scoria-bin.nix { };
     };
 
-    # 单独构建与验证用：nix build .#bennu-bin / .#winc-bin / .#navop-bin / .#lamco-rdp-server-bin / .#shotori-bin / .#transom-bin / .#openxplorer-bin / .#kuku-remote-lite-bin / .#openidea-bin / .#plinth-bin / .#apifox-bin / .#clion-bin / .#ironrdp-viewer-bin / .#pure-clash-bin / .#clashlite-bin / .#skwir-bin
+    # 单独构建与验证用：nix build .#bennu-bin / .#winc-bin / .#navop-bin / .#lamco-rdp-server-bin / .#shotori-bin / .#transom-bin / .#openxplorer-bin / .#kuku-remote-lite-bin / .#openidea-bin / .#plinth-bin / .#apifox-bin / .#clion-bin / .#ironrdp-viewer-bin / .#pure-clash-bin / .#clashlite-bin / .#skwir-bin / .#scoria-bin
     # （apifox-bin、clion-bin 与 clashlite-bin 是 unfree，单独构建时还要 NIXPKGS_ALLOW_UNFREE=1 与 --impure）
     packages.x86_64-linux = {
       bennu-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).bennu-bin;
@@ -51,10 +52,11 @@
       pure-clash-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).pure-clash-bin;
       clashlite-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).clashlite-bin;
       skwir-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).skwir-bin;
+      scoria-bin = (nixpkgs.legacyPackages.x86_64-linux.extend self.overlays.default).scoria-bin;
     };
 
     # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin 的上游同时发 aarch64 资产，
-    # 所以在 aarch64 配置里也能直接写包名；bennu-bin / winc-bin / openxplorer-bin / pure-clash-bin 的上游只有 x86_64 资产，不在此导出。
+    # 所以在 aarch64 配置里也能直接写包名；bennu-bin / winc-bin / openxplorer-bin / pure-clash-bin / scoria-bin 的上游只有 x86_64 资产，不在此导出。
     # 在 x86_64 机器上构建 aarch64 目标需要 aarch64 真机 / remote builder / binfmt。
     packages.aarch64-linux = {
       navop-bin = (nixpkgs.legacyPackages.aarch64-linux.extend self.overlays.default).navop-bin;

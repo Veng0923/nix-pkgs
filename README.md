@@ -23,6 +23,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `pure-clash-bin` | Pure Clash（Rust + Zed GPUI 写的轻量原生 Mihomo 桌面客户端，GPL-3.0，随包 1.19.34 内核与离线 Geo 数据）的预编译发行包，照上游 release 的 Debian 包转写 |
 | `clashlite-bin` | Clash Lite（Rust + NSH/GTK4 写的轻量桌面代理客户端，内置 Concord 内核与离线 Geo 数据，PolyForm Noncommercial 1.0.0 **unfree**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `skwir-bin` | Skwir（Rust + Zed GPUI 写的文件管理器，Apache-2.0；内置全部 helper、skwird、随包库与字体）的完整预编译包，照上游 release 的 `skwir-<版本>-linux-<arch>.tar.zst` 转写；**x86_64 与 aarch64 双架构** |
+| `scoria-bin` | Scoria（Rust + GPUI 写的本地知识库，直接打开 Obsidian vault：同目录、同 `.obsidian` 配置、同 Markdown / canvas / bases，无导入转换，MIT）的预编译发行包，照上游 release 的 Linux tar.gz 转写；vault 的 Git 同步与「默认应用打开」需要外部 `git` / `xdg-open`，已在 wrapper 里前置 |
 
 ## 结构
 
@@ -43,7 +44,7 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`）
+# 挂 overlay 之后包名直接可用（`bennu-bin`、`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`openxplorer-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`pure-clash-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
@@ -73,6 +74,7 @@ nix build .#ironrdp-viewer-bin
 nix build .#pure-clash-bin
 NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 unfree，必须带这两个
 nix build .#skwir-bin
+nix build .#scoria-bin
 ```
 
 aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`）：
@@ -92,7 +94,7 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#packages.aarch64-linux.clashlite-bin --impure
 nix build .#packages.aarch64-linux.skwir-bin             # 同上
 ```
 
-`bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
+`bennu-bin` / `winc-bin` / `openxplorer-bin` / `pure-clash-bin` / `scoria-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
@@ -100,7 +102,7 @@ nix build .#packages.aarch64-linux.skwir-bin             # 同上
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/bennu-bin.nix`、
-`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix` 与 `pkgs/skwir-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/winc-bin.nix`、`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/openxplorer-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/pure-clash-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix` 与 `pkgs/scoria-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -123,6 +125,7 @@ IRONRDP_VIEWER_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默�
 PURE_CLASH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # pure-clash-bin
 CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # clashlite-bin
 SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）           # skwir-bin
+SCORIA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # scoria-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -134,7 +137,7 @@ SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY
+# 其余同理，把变量名换成 BENNU_PROXY / WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / OPENXPLORER_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / PURE_CLASH_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -162,6 +165,7 @@ systemd.services.nix-daemon.environment.IRONRDP_VIEWER_PROXY = "socks5://127.0.0
 systemd.services.nix-daemon.environment.PURE_CLASH_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SKWIR_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.SCORIA_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -184,6 +188,7 @@ ironrdp-viewer-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # iro
 pure-clash-bin.override { proxy = "socks5://127.0.0.1:1080"; }         # pure-clash 同理
 clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashlite 同理
 skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir 同理
+scoria-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # scoria 同理
 ```
 
 ## winc-bin 备注
@@ -715,6 +720,42 @@ skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir
 - **许可证**：主体 Apache-2.0，随包组件另含 LGPL-2.1-only（ogeom）、
   LGPL-3.0-or-later（libheif）、GPL-3.0-only（DjVuLibre / Poppler）、
   AGPL-3.0-or-later（MuPDF），与上游 Nix 包的 license 列表一致，均为自由软件。
+
+## scoria-bin 备注
+
+- **单架构**：上游每个 release 的 Linux 资产只有 x86_64 的
+  `scoria-<版本>-x86_64-unknown-linux-gnu.tar.gz`（另有同内容、无版本号的
+  `scoria-linux-x86_64.tar.gz` 别名，包里取带版本号的稳定 URL），
+  没有 aarch64 Linux 资产（macOS 是 aarch64-apple-darwin，与 NixOS 无关），
+  因此只有 `packages.x86_64-linux.scoria-bin`，没有 aarch64 入口。
+- **包里内容**：`bin/scoria`（Rust + GPUI 主程序，约 100MB，已 strip）、
+  `share/applications/scoria.desktop`、`share/icons/hicolor/{16…512,scalable}/apps/scoria.{png,svg}`、
+  `share/licenses/scoria/LICENSE`。tarball 里的 `install.sh` / `README.md` 不进包
+  （NixOS 上安装由 desktop / icons 的常规布局承担）；构建时把 desktop 里裸
+  `Exec=scoria %u` 改成 store 绝对路径（`%u` 参数原样保留：vault 文件夹、
+  vault 里的单个文件、`scoria://` URI 三种入口都可用），`Icon=scoria`、
+  `StartupWMClass=scoria` 与 `MimeType=inode/directory;text/markdown;x-scheme-handler/scoria`
+  原样保留，文件关联与 URI scheme 的默认应用由用户用 `xdg-mime` 自选。
+- **运行时库**：DT_NEEDED 的 `libxkbcommon`(-x11) / `libxcb`（GPUI 的 X11 后端建在
+  XCB 上，不经过 libX11）/ `libasound`（录音与播放走 ALSA）/ `libgcc_s` 由
+  autoPatchelfHook 写进 RPATH；blade-graphics / GPUI 运行时 dlopen 的
+  `libwayland-client` / `libwayland-egl`、`libEGL`、`libvulkan` 走 `runtimeDependencies`；
+  `/run/opengl-driver/lib`（Vulkan / EGL 驱动）走 `appendRunpaths`。
+- **字体不需要 fontconfig 库**：上游用 fontdb 直读 `/etc/fonts` 的 fontconfig
+  配置（不 dlopen libfontconfig），NixOS 的 `fonts.fontconfig` 默认开启即可发现
+  系统字体；KaTeX / IBM Plex 等随二进制内嵌。
+- **外部命令前置进 PATH**：vault 的 Git 同步（`scoria-git:status / diff / commit /
+  pull / push / sync` 命令组，上游 `crates/scoria/src/workspace/vault_git.rs`
+  子进程调 `git`）与「用默认应用打开 / 下载附件」（`xdg-open`）都靠外部命令，
+  NixOS 的登录 PATH 不一定有，所以 `bin/scoria` 用 `wrapProgram` 把 nixpkgs 的
+  `git` 与 `xdg-utils` 前置到 PATH；通知走 notify-rust 的纯 Rust zbus
+  （D-Bus 会话总线），不需要外部命令。
+- **数据都在用户目录**：vault 本体与 `.obsidian` / `.workspace.json` 等在
+  vault 目录里，应用自身配置在 `~/.config/scoria`（首次启动自动创建），
+  Nix store 只读不影响。
+- **别用应用内的检查更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
+  + `nix flake update nix-pkgs`。
+- **许可证**：MIT（自由软件），随包只附上游 LICENSE，无随包第三方二进制。
 
 ## 加一个包
 
