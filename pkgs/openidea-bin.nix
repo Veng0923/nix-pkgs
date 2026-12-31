@@ -32,13 +32,13 @@
   proxy ? "",
 }:
 let
-  version = "0.1.63";
+  version = "0.1.64";
 
   # 上游每个 release 的两个架构资产，sha256 分别钉住（值与上游 release 的
   # latest.json / GitHub API asset digest 一致）。
   # 这两行是 update.sh 的固定锚点，改格式前先看 update.sh。
-  outputHash_x86_64 = "873c9236d6f0f5695ccb57795be092bd26a37bebaef7bb0243363eb0f8b3b63b";
-  outputHash_aarch64 = "52c191ff3e78d17594e0a8ad7701f846adff6e6d9a5543365ecb643c95f8c23c";
+  outputHash_x86_64 = "5a890b5a66b5d29d01e1d300c33af5920a58bfc981868aaf70c44544d58e879c";
+  outputHash_aarch64 = "9d114d88424eb1c1251cdc0039cb53f70d0eb139859e3b97da530c8a100b2a0e";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
   debArch = if isAarch64 then "arm64" else "amd64";

@@ -32,12 +32,12 @@
   proxy ? "",
 }:
 let
-  version = "0.6.1-fix";
+  version = "0.6.2";
 
   # 上游每个 release 的两个架构资产，sha256 分别钉住。
   # 这两行是 update.sh 的固定锚点（它按资产表逐个替换），改格式前先看 update.sh。
-  outputHash_x86_64 = "82a384f203471141d431bdf576bab365e47ec8092a291640c30f296e481d09c8";
-  outputHash_aarch64 = "05bb67e6e549f1dc25eb6f9cd6f665e067cdbe7eb122ffad28d881f1671e367d";
+  outputHash_x86_64 = "16159aa6925a608e0fb9a706e4b1e64a1d543fff1fcc066dd3a9d6417b6674a3";
+  outputHash_aarch64 = "2c20e409f753e636fbead898db8e3bd4a9070e12d0c00b222009d5df32c944ac";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
   debArch = if isAarch64 then "arm64" else "amd64";
