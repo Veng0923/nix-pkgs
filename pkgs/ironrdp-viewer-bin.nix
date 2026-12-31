@@ -28,12 +28,12 @@
   proxy ? "",
 }:
 let
-  version = "0.2.0";
+  version = "0.1.0-fix-paste";
 
   # 上游每个 release 的两个架构资产，sha256 分别钉住（值与上游 release 的
   # *.tar.gz.sha256 一致）。
   # 这两行是 update.sh 的固定锚点，改格式前先看 update.sh。
-  outputHash_x86_64 = "85e32b2cf25aac94b2cda9963764da0d1e4e3be4de98154dbc77912af3059f13";
+  outputHash_x86_64 = "1a70d823b808e047689cf450dd4904c00458ccc72a4f9d2f9465703dfd38e22a";
   outputHash_aarch64 = "3f35c929958bb333a39d90b828c18eb582f08b5193bc6c29967f4fa026737a6d";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
@@ -41,7 +41,7 @@ let
 
   # 注意上游的 release tag 带包名前缀（ironrdp-viewer-v<版本>），
   # 而且同一个仓库还发 ironrdp-agent / ironrdp-activex，不能依赖 releases/latest。
-  url = "https://github.com/Devolutions/IronRDP/releases/download/ironrdp-viewer-v${version}/ironrdp-viewer-${version}-linux-${assetArch}.tar.gz";
+  url = "https://github.com/Veng0923/IronRDP/releases/download/${version}/ironrdp-viewer-${version}-linux-x64.tar.gz";
 
   # 下载单独做成一个固定输出派生（FOD）：沙箱里只有它能联网。
   # 不用 fetchurl 而手写，是为了自己掌握「代理从哪来」——
