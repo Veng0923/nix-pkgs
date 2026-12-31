@@ -22,6 +22,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `skwir-bin` | Skwir（Rust + Zed GPUI 写的文件管理器，Apache-2.0；内置全部 helper、skwird、随包库与字体）的完整预编译包，照上游 release 的 `skwir-<版本>-linux-<arch>.tar.zst` 转写；**x86_64 与 aarch64 双架构** |
 | `scoria-bin` | Scoria（Rust + GPUI 写的本地知识库，直接打开 Obsidian vault：同目录、同 `.obsidian` 配置、同 Markdown / canvas / bases，无导入转换，MIT）的预编译发行包，照上游 release 的 Linux tar.gz 转写；vault 的 Git 同步与「默认应用打开」需要外部 `git` / `xdg-open`，已在 wrapper 里前置 |
 | `opensidian-bin` | Opensidian（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 vault 兼容 Markdown 笔记应用，图谱 / canvas / 社区插件，直接打开 Obsidian vault，GPL-3.0-or-later，**glibc ≥ 2.43**）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
+| `quiet-md-bin` | Quiet（Rust + GPUI 写的本地优先笔记应用，支持 Markdown / 白板 / 数据表 / PDF，MIT；同时带 `quiet` CLI）的预编译发行包，照上游 `download.quiet.md` 的 Debian 包转写；**当前仅 x86_64 Linux** |
 
 ## 结构
 
@@ -42,7 +43,7 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`）
+# 挂 overlay 之后包名直接可用（`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`、`quiet-md-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
@@ -71,6 +72,7 @@ NIXPKGS_ALLOW_UNFREE=1 nix build .#clashlite-bin --impure   # clashlite-bin 是 
 nix build .#skwir-bin
 nix build .#scoria-bin
 nix build .#opensidian-bin
+nix build .#quiet-md-bin
 ```
 
 aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`、`packages.aarch64-linux.opensidian-bin`）：
@@ -91,15 +93,16 @@ nix build .#packages.aarch64-linux.skwir-bin             # 同上
 nix build .#packages.aarch64-linux.opensidian-bin       # 同上
 ```
 
-`winc-bin` / `scoria-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
+`winc-bin` / `scoria-bin` / `quiet-md-bin` 上游只发 x86_64 资产，没有 aarch64 入口。
 
 ## 下载代理
 
-除 `clion-bin`、`apifox-bin` 外，其余包的发布包都在 GitHub Releases 上、国内直连不通；
+除 `clion-bin`、`apifox-bin` 与 `quiet-md-bin` 外，其余包的发布包都在 GitHub Releases 上、国内直连不通；
 `clion-bin` 在 JetBrains 自己的下载站上（`download.jetbrains.com`，国内会 302 到
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
-`file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）。`pkgs/winc-bin.nix`、
-`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix` 与 `pkgs/opensidian-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）；`quiet-md-bin` 在项目自己的
+`download.quiet.md`（包固定到 `v<版本>/`，`latest` 只用于让 `update.sh` 判断当前发布的版本）。`pkgs/winc-bin.nix`、
+`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix`、`pkgs/opensidian-bin.nix` 与 `pkgs/quiet-md-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -121,6 +124,7 @@ CLASHLITE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值
 SKWIR_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）           # skwir-bin
 SCORIA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # scoria-bin
 OPENSIDIAN_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）  # opensidian-bin
+QUIET_MD_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # quiet-md-bin
 ```
 
 ### 命令行注入（只影响对应的包）
@@ -132,7 +136,7 @@ OPENSIDIAN_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY
+# 其余同理，把变量名换成 WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY / QUIET_MD_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -159,6 +163,7 @@ systemd.services.nix-daemon.environment.CLASHLITE_PROXY = "socks5://127.0.0.1:10
 systemd.services.nix-daemon.environment.SKWIR_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SCORIA_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENSIDIAN_PROXY = "socks5://127.0.0.1:1080";
+systemd.services.nix-daemon.environment.QUIET_MD_PROXY = "socks5://127.0.0.1:1080";
 ```
 
 ### 改包参数（要改文件）
@@ -180,6 +185,7 @@ clashlite-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # clashl
 skwir-bin.override { proxy = "socks5://127.0.0.1:1080"; }                # skwir 同理
 scoria-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # scoria 同理
 opensidian-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # opensidian 同理
+quiet-md-bin.override { proxy = "socks5://127.0.0.1:1080"; }             # quiet-md 同理
 ```
 
 ## winc-bin 备注
@@ -672,6 +678,31 @@ opensidian-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # opens
   Templater 明确不支持用户脚本与系统命令，无外部命令需求。
 - **许可证**：GPL-3.0-or-later（自由软件，非 unfree；deb 的 copyright 文件明示）。
 
+## quiet-md-bin 备注
+
+- **单架构与发布渠道**：上游 Linux 目前只发实验性的 x86_64 包，所以只有
+  `packages.x86_64-linux.quiet-md-bin`，没有 aarch64 入口。Linux 的 AppImage / deb
+  由 `download.quiet.md` 分发，而不是 GitHub Release 附件；当前 GitHub 最新 tag 是
+  `v0.2.19`，但 Linux 实际仍在发布 `0.2.17`，包定义因此钉在不可变的
+  `https://download.quiet.md/v0.2.17/quiet-md_0.2.17_amd64.deb`。`update.sh` 从
+  `latest` 响应的 `Content-Disposition` 读当前已发布的 Linux 版本，不会误追 GitHub tag。
+- **包里内容**：上游 deb 提供 `bin/quiet_md`（Rust + GPUI 桌面程序，约 86 MB，UI 与
+  编辑引擎资产已内嵌）、`bin/quiet`（给 agent 用的 CLI，约 26 MB）、
+  `share/applications/com.s1dashu.quietmd.desktop`、hicolor 48–512 png 图标，以及
+  `share/doc/quiet-md/{copyright,THIRD_PARTY.md}`。`quiet_md` 用 wrapper 把 nixpkgs 的
+  `xdg-utils` 前置进 PATH（打开链接 / 文件夹要调 `xdg-open`）；`quiet` CLI 保持 ELF 原样。
+  desktop 里裸的 `Exec=quiet_md %U` 已改写成 store 绝对路径，`%U` 与
+  `Icon=com.s1dashu.quietmd`、`MimeType`、`StartupWMClass` 原样保留。
+- **运行时库**：DT_NEEDED 的 `libxcb` / `libfontconfig` / `libxkbcommon`(-x11) /
+  `libgcc_s` 由 autoPatchelfHook 写进 RPATH；Wayland（`libwayland-client` /
+  `libwayland-egl`）、Vulkan（`libvulkan`）、EGL（`libEGL`）和打印 /「下载为 PDF」用的
+  WebKitGTK 4.1 通过 `runtimeDependencies` 写进 RPATH；`/run/opengl-driver/lib` 的
+  Vulkan / EGL 驱动路径走 `appendRunpaths`。
+- **glibc 与用户数据**：上游按 glibc 2.35 基线构建，本仓库 nixos-26.11 的 glibc 2.44
+  满足。笔记仍是用户选择的普通文件夹，配置也在用户目录，Nix store 只读不影响。
+- **升级方式**：Linux deb 不支持应用内自更新；升级走 `update.sh` + `nix flake update nix-pkgs`。
+- **许可证**：MIT（自由软件，deb 的 copyright 与仓库 LICENSE 一致）。
+
 ## 加一个包
 
 1. 在 `pkgs/<包名>.nix` 写包定义（AUR / Arch 官方仓库的 PKGBUILD 是最好的参考：源地址、sha256、
@@ -688,6 +719,7 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 ```bash
 ./update.sh                                    # 自动查全部包的最新 release、重算 sha256
 ./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer / clashlite / skwir / opensidian 会更新两个架构的 sha256）
+./update.sh quiet-md-bin                       # quiet-md 的版本取 download.quiet.md/latest 当前发布的 Linux 包
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
 ```
@@ -699,5 +731,8 @@ git diff && nix build .#navop-bin              # 验证后提交
 它的版本号则是列出 `Devolutions/IronRDP` 的 releases 按 tag 前缀过滤取得。
 `apifox-bin` 也不在 GitHub：版本号取自 AUR 的 `apifox-bin`（上游只有 latest.zip、没有 release 接口），
 资产无版本号，两个架构分别下载重新算 sha256；若官网下载触发验证码，见上面的 apifox-bin 备注。
+`quiet-md-bin` 的版本号取自 `download.quiet.md/latest/quiet-md_amd64.deb` 响应的文件名，
+校验和取自同版本的 `*.deb.sha256` sidecar，URL 固定到 `v<版本>/`；不追 GitHub 最新 tag，
+因为 Linux 包可能晚于、甚至缺席对应的 GitHub Release。
 
 消费方（`nixos-config`）拿到新版只需 `nix flake update nix-pkgs`。

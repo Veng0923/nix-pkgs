@@ -1,0 +1,24 @@
+{
+  "id": "main",
+  "name": "main",
+  "title": "轻量改动（未走任务流程）",
+  "description": "收尾时自动补记：本轮未创建 Trellis 任务，prd/design/implement 为占位文档。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "lsf",
+  "assignee": "lsf",
+  "createdAt": "2026-12-31",
+  "completedAt": "2026-12-31",
+  "branch": null,
+  "base_branch": null,
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "backfilled": true
+  }
+}

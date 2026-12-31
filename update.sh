@@ -2,22 +2,24 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin / quiet-md-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
 # navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
-# winc-bin / scoria-bin 只有一个 x86_64 资产。
+# winc-bin / scoria-bin / quiet-md-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）；
 # ironrdp-viewer-bin 上游也提供 .sha256 sidecar，同样只取校验和文件。
 # apifox-bin 也不在 GitHub：版本号取自 AUR 的 apifox-bin，资产是官网不带版本号的 latest.zip；
 # 官网下载有 IP 频率限制/验证码，若本次下载拿到的是验证页而不是 zip，请手动下载并改两个 outputHash。
+# quiet-md-bin 的 Linux 包在 download.quiet.md；版本号从 latest 响应的文件名取，
+# 资产 URL 固定到 v<版本>/，并从同目录的 .sha256 sidecar 取校验和。
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin clashlite-bin skwir-bin scoria-bin opensidian-bin)
+all_pkgs=(winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin clashlite-bin skwir-bin scoria-bin opensidian-bin quiet-md-bin)
 
 pkg_repo() {
   case "$1" in
@@ -39,6 +41,8 @@ pkg_repo() {
     skwir-bin) echo "skwir-org/skwir" ;;
     scoria-bin) echo "RAGTUX-COM/Scoria" ;;
     opensidian-bin) echo "jpzk/opensidian" ;;
+    # 非 GitHub：Linux 包由 download.quiet.md 分发，版本取 latest 下载的文件名
+    quiet-md-bin) echo "download/quiet-md" ;;
   esac
 }
 
@@ -107,6 +111,9 @@ pkg_assets() {
       printf '  outputHash_x86_64|https://github.com/jpzk/opensidian/releases/download/v%s/opensidian-%s-x86_64.deb\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/jpzk/opensidian/releases/download/v%s/opensidian-%s-aarch64.deb\n' "$2" "$2"
       ;;
+    quiet-md-bin)
+      printf '    outputHash|https://download.quiet.md/v%s/quiet-md_%s_amd64.deb|https://download.quiet.md/v%s/quiet-md_%s_amd64.deb.sha256\n' "$2" "$2" "$2" "$2"
+      ;;
   esac
 }
 
@@ -130,6 +137,19 @@ fetch_latest() {
         "https://data.services.jetbrains.com/products/releases?code=$code&type=release&latest=true" \
         | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]][0]["version"])' "$code") || return 1
       tag=""
+      ;;
+    download/quiet-md)
+      # download.quiet.md/latest 指向当前实际发布的 Linux 包；GitHub 的最新 tag
+      # 可能先于 Linux 打包完成，因此用响应头里的文件名确定版本。
+      version=$(curl -fsSI --max-time 30 \
+        "https://download.quiet.md/latest/quiet-md_amd64.deb" \
+        | python3 -c '
+import re, sys
+headers = sys.stdin.read()
+m = re.search(r"filename=\"quiet-md_([^\"]+)_amd64\.deb\"", headers, re.I)
+print(m.group(1) if m else "")
+') || return 1
+      tag="v$version"
       ;;
     *'#'*)
       # 同一个 GitHub 仓库按包前缀分别发 tag（如 Devolutions/IronRDP 的
