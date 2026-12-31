@@ -2,12 +2,12 @@
 #
 # 用法：
 #   ./update.sh                    # 检查全部 -bin 包，列出可更新项后由用户按序号挑选
-#   ./update.sh navop-bin          # 只检查指定的包（winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin / quiet-md-bin）
+#   ./update.sh navop-bin          # 只检查指定的包（winc-bin / navop-bin / lamco-rdp-server-bin / shotori-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / scoria-bin / opensidian-bin / quiet-md-bin）
 #   # 挑选规则仿照 yay：输入序号，空格或逗号分隔（如 1 3）、区间（如 1-3）、^ 表示全部，回车取消。
 #   # 直连 GitHub 不通时（例如本机要走 clash）：https_proxy=socks5://127.0.0.1:7897 ./update.sh
 #
 # 只改 version 与各资产的 outputHash* 行，改完请 `git diff` 看一眼，再 `nix build .#<包名>` 验证。
-# navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
+# navop-bin / lamco-rdp-server-bin / shotori-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 一个版本有两个架构资产，会一行一行地下载、重算、替换各自那行；
 # winc-bin / scoria-bin / quiet-md-bin 只有一个 x86_64 资产。
 # clion-bin 的资产不在 GitHub、而在 JetBrains（版本号取自 data.services.jetbrains.com），
 # 且各架构资产旁就有 .sha256 文件，所以它不下载 2.1GB 本体、只取校验和（见 pkg_assets 第三列）；
@@ -19,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-all_pkgs=(winc-bin navop-bin lamco-rdp-server-bin shotori-bin transom-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin clashlite-bin skwir-bin scoria-bin opensidian-bin quiet-md-bin)
+all_pkgs=(winc-bin navop-bin lamco-rdp-server-bin shotori-bin kuku-remote-lite-bin openidea-bin plinth-bin apifox-bin clion-bin ironrdp-viewer-bin clashlite-bin skwir-bin scoria-bin opensidian-bin quiet-md-bin)
 
 pkg_repo() {
   case "$1" in
@@ -27,7 +27,6 @@ pkg_repo() {
     navop-bin) echo "feigeCode/navop" ;;
     lamco-rdp-server-bin) echo "lamco-admin/lamco-rdp-server" ;;
     shotori-bin) echo "shotori-screenshot/shotori" ;;
-    transom-bin) echo "jm2/transom" ;;
     kuku-remote-lite-bin) echo "kukuvm/kuku-remote" ;;
     openidea-bin) echo "l0ng-ai/openidea" ;;
     plinth-bin) echo "DEEIX-AI/plinth" ;;
@@ -67,10 +66,6 @@ pkg_assets() {
     shotori-bin)
       printf '  outputHash_x86_64|https://github.com/shotori-screenshot/shotori/releases/download/v%s/shotori-v%s-x86_64.tar.gz\n' "$2" "$2"
       printf '  outputHash_aarch64|https://github.com/shotori-screenshot/shotori/releases/download/v%s/shotori-v%s-aarch64.tar.gz\n' "$2" "$2"
-      ;;
-    transom-bin)
-      printf '  outputHash_x86_64|https://github.com/jm2/transom/releases/download/%s/transom-linux-x86_64.AppImage\n' "$3"
-      printf '  outputHash_aarch64|https://github.com/jm2/transom/releases/download/%s/transom-linux-aarch64.AppImage\n' "$3"
       ;;
     kuku-remote-lite-bin)
       printf '  outputHash_x86_64|https://github.com/kukuvm/kuku-remote/releases/download/%s/KuKu-Remote-Lite-linux-amd64.deb\n' "$3"

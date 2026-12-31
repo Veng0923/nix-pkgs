@@ -11,7 +11,6 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 | `navop-bin` | Navop 一体化远程工作台（数据库 / SSH / SFTP / 终端 / 远程桌面 / 监控 / AI）的预编译发行包，照 AUR 的 `navop-bin` 转写；**x86_64 与 aarch64 双架构** |
 | `lamco-rdp-server-bin` | lamco-rdp-server（Wayland 原生 RDP 服务端，BUSL-1.1）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `shotori-bin` | Shotori（Wayland 原生截图工具：标注 / 贴图 / 长截图 / 本地 OCR）的预编译发行包，照 AUR 的 `shotori-bin` 转写；**x86_64 与 aarch64 双架构** |
-| `transom-bin` | Transom（GTK4/libadwaita + FreeRDP 3 的 RDP 客户端，原生 Wayland、剪贴板支持图片/文件）的预编译发行包，照上游 release 的 AppImage 包装；**x86_64 与 aarch64 双架构** |
 | `kuku-remote-lite-bin` | KuKu Remote Lite（Rust + cpui 的纯 CPU 渲染轻量远程桌面主控 / 被控端，无需 GTK / WebKitGTK，glibc ≥ 2.28，AGPL-3.0-only）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `openidea-bin` | OpenIDEA（Rust + Tauri 2 / GTK 3 / WebKitGTK 4.1 写的 IDE，IntelliJ IDEA 风格键位与工具窗口，Apache-2.0）的预编译发行包，照上游 release 的 Debian 包转写；**x86_64 与 aarch64 双架构** |
 | `plinth-bin` | Plinth（纯 Rust 写、无 WebView 的本地优先 Markdown 编辑器，GPL-3.0-or-later）的预编译发行包，照上游 release 的 Arch 包转写；**x86_64 与 aarch64 双架构** |
@@ -29,7 +28,7 @@ Veng0923 的自定义 Nix 包集合：**nixpkgs 里没有、又确实要用的�
 ```
 flake.nix            # 导出 overlays.default，以及 packages.x86_64-linux / packages.aarch64-linux
 pkgs/<包名>.nix      # 一个文件一个包
-update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / transom-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 各含两个架构；其余为单 x86_64 资产）
+update.sh            # 把各包的 version/sha256 升到上游最新 release（navop-bin / lamco-rdp-server-bin / shotori-bin / kuku-remote-lite-bin / openidea-bin / plinth-bin / apifox-bin / clion-bin / ironrdp-viewer-bin / clashlite-bin / skwir-bin / opensidian-bin 各含两个架构；其余为单 x86_64 资产）
 .trellis/            # 任务记录（prd/design/implement 三件套），本地态文件已在 .trellis/.gitignore 里忽略
 ```
 
@@ -43,11 +42,11 @@ inputs.nix-pkgs = {
   inputs.nixpkgs.follows = "nixpkgs";   # 复用消费方的 nixpkgs，避免求值两份
 };
 
-# 挂 overlay 之后包名直接可用（`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`、`quiet-md-bin`）
+# 挂 overlay 之后包名直接可用（`winc-bin`、`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin`、`scoria-bin`、`opensidian-bin`、`quiet-md-bin`）
 modules = [ { nixpkgs.overlays = [ nix-pkgs.overlays.default ]; } ];
 ```
 
-`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`transom-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin` 与 `opensidian-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
+`navop-bin`、`lamco-rdp-server-bin`、`shotori-bin`、`kuku-remote-lite-bin`、`openidea-bin`、`plinth-bin`、`apifox-bin`、`clion-bin`、`ironrdp-viewer-bin`、`clashlite-bin`、`skwir-bin` 与 `opensidian-bin` 的包定义按宿主平台（`stdenv.hostPlatform`）自动选
 x86_64 / aarch64 的资产，所以在 x86_64 与 aarch64 的 NixOS 配置里写同一个包名即可。
 
 **unfree 提示**：`apifox-bin`、`clion-bin` 与 `clashlite-bin` 的 license 是 unfree（其余包都是自由软件），消费方的 nixpkgs 要开
@@ -61,7 +60,6 @@ nix shell .#winc-bin       # 临时试用
 nix build .#navop-bin      # 当前机器的架构
 nix build .#lamco-rdp-server-bin
 nix build .#shotori-bin
-nix build .#transom-bin
 nix build .#kuku-remote-lite-bin
 nix build .#openidea-bin
 nix build .#plinth-bin
@@ -75,13 +73,12 @@ nix build .#opensidian-bin
 nix build .#quiet-md-bin
 ```
 
-aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.transom-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`、`packages.aarch64-linux.opensidian-bin`）：
+aarch64 入口单独导出（`packages.aarch64-linux.navop-bin`、`packages.aarch64-linux.lamco-rdp-server-bin`、`packages.aarch64-linux.shotori-bin`、`packages.aarch64-linux.kuku-remote-lite-bin`、`packages.aarch64-linux.openidea-bin`、`packages.aarch64-linux.plinth-bin`、`packages.aarch64-linux.apifox-bin`、`packages.aarch64-linux.clion-bin`、`packages.aarch64-linux.ironrdp-viewer-bin`、`packages.aarch64-linux.clashlite-bin`、`packages.aarch64-linux.skwir-bin`、`packages.aarch64-linux.opensidian-bin`）：
 
 ```bash
 nix build .#packages.aarch64-linux.navop-bin
 nix build .#packages.aarch64-linux.lamco-rdp-server-bin   # 在 aarch64 机器上，或配了 remote builder / binfmt 时
 nix build .#packages.aarch64-linux.shotori-bin            # 同上
-nix build .#packages.aarch64-linux.transom-bin            # 同上
 nix build .#packages.aarch64-linux.kuku-remote-lite-bin        # 同上
 nix build .#packages.aarch64-linux.openidea-bin             # 同上
 nix build .#packages.aarch64-linux.plinth-bin              # 同上
@@ -102,7 +99,7 @@ nix build .#packages.aarch64-linux.opensidian-bin       # 同上
 `download-cdn.clf.jetbrains.com.cn`，实测直连几十 MB/s，**不需要代理**）；`apifox-bin` 在官网的
 `file-assets.apifox.com`（无版本号 latest.zip，有 IP 频率限制/验证码）；`quiet-md-bin` 在项目自己的
 `download.quiet.md`（包固定到 `v<版本>/`，`latest` 只用于让 `update.sh` 判断当前发布的版本）。`pkgs/winc-bin.nix`、
-`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/transom-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix`、`pkgs/opensidian-bin.nix` 与 `pkgs/quiet-md-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
+`pkgs/navop-bin.nix`、`pkgs/lamco-rdp-server-bin.nix`、`pkgs/shotori-bin.nix`、`pkgs/kuku-remote-lite-bin.nix`、`pkgs/openidea-bin.nix`、`pkgs/plinth-bin.nix`、`pkgs/apifox-bin.nix`、`pkgs/clion-bin.nix`、`pkgs/ironrdp-viewer-bin.nix`、`pkgs/clashlite-bin.nix`、`pkgs/skwir-bin.nix`、`pkgs/scoria-bin.nix`、`pkgs/opensidian-bin.nix` 与 `pkgs/quiet-md-bin.nix` 里的 `src` 都是**手写的固定输出派生**（不是 `fetchurl`），
 它把代理变量列在 `impureEnvVars` 里，所以只有对应包的那次下载会认这些变量——同一次构建里别的包看不到它们。
 
 **默认不用代理**（包参数 `proxy` 的默认值是空串）：直连能通、或系统级已经走 TUN/透明代理时，
@@ -113,7 +110,6 @@ WINC_PROXY  > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（�
 NAVOP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）       # navop-bin
 LAMCO_RDP_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）   # lamco-rdp-server-bin
 SHOTORI_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # shotori-bin
-TRANSOM_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # transom-bin
 KUKU_REMOTE_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连） # kuku-remote-lite-bin
 OPENIDEA_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）    # openidea-bin
 PLINTH_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值（空 = 直连）      # plinth-bin
@@ -136,7 +132,7 @@ QUIET_MD_PROXY > proxy > https_proxy > all_proxy > 包参数 proxy 的默认值�
 ```bash
 sudo nixos-rebuild switch --flake .#kvm \
   --option impure-env "NAVOP_PROXY=socks5://127.0.0.1:1080"
-# 其余同理，把变量名换成 WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / TRANSOM_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY / QUIET_MD_PROXY
+# 其余同理，把变量名换成 WINC_PROXY / LAMCO_RDP_PROXY / SHOTORI_PROXY / KUKU_REMOTE_PROXY / OPENIDEA_PROXY / PLINTH_PROXY / APIFOX_PROXY / CLION_PROXY / IRONRDP_VIEWER_PROXY / CLASHLITE_PROXY / SKWIR_PROXY / SCORIA_PROXY / OPENSIDIAN_PROXY / QUIET_MD_PROXY
 ```
 
 `impure-env` 是 Nix 官方为「多用户安装 + FOD 下载 + 代理由构建时决定」提供的设置
@@ -152,7 +148,6 @@ systemd.services.nix-daemon.environment.WINC_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.NAVOP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.LAMCO_RDP_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.SHOTORI_PROXY = "socks5://127.0.0.1:1080";
-systemd.services.nix-daemon.environment.TRANSOM_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.KUKU_REMOTE_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.OPENIDEA_PROXY = "socks5://127.0.0.1:1080";
 systemd.services.nix-daemon.environment.PLINTH_PROXY = "socks5://127.0.0.1:1080";
@@ -174,7 +169,6 @@ winc-bin.override { proxy = ""; }                          # 显式直连（与�
 navop-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # navop 同理
 lamco-rdp-server-bin.override { proxy = "socks5://127.0.0.1:1080"; }   # lamco-rdp-server 同理
 shotori-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # shotori 同理
-transom-bin.override { proxy = "socks5://127.0.0.1:1080"; }           # transom 同理
 kuku-remote-lite-bin.override { proxy = "socks5://127.0.0.1:1080"; }       # kuku-remote-lite 同理
 openidea-bin.override { proxy = "socks5://127.0.0.1:1080"; }               # openidea 同理
 plinth-bin.override { proxy = "socks5://127.0.0.1:1080"; }                 # plinth 同理
@@ -278,21 +272,6 @@ quiet-md-bin.override { proxy = "socks5://127.0.0.1:1080"; }             # quiet
   的 mesa / Vulkan 驱动，字体由系统 fontconfig 提供。
 - **别用应用内的自更新**：Nix 下 store 只读，应用没法自装。升级走 `update.sh`
   + `nix flake update nix-pkgs`。
-
-## transom-bin 备注
-
-- **双架构**：上游每个 release 同时发 `transom-linux-x86_64.AppImage` 与
-  `transom-linux-aarch64.AppImage`，包内按 `stdenv.hostPlatform` 选资产，两份 sha256 各自钉住
-  （与上游 release 的 `SHA256SUMS.txt` 一致）；`update.sh` 会一起重算。
-- **AppImage 包装而不是解包重打包**：`appimageTools.wrapType2` 把 AppImage 解包后套一层
-  `buildFHSEnv`（bwrap）运行，FreeRDP 3 与 GTK 运行时用 AppImage 自带的那套（不依赖系统 FreeRDP，
-  也不依赖 `programs.appimage` 的 binfmt / `appimage-run`）。
-- **包里内容**：`bin/transom`（指向 bwrap 包装脚本）、
-  `share/applications/io.github.jm2.Transom.desktop`（`Exec` 改成 store 绝对路径，
-  保留 `.rdp` / `rdp://` 关联与 `StartupWMClass`）、`share/icons/hicolor/*/apps/io.github.jm2.Transom.{svg,png}`、
-  `share/mime/packages/io.github.jm2.Transom.xml`、`share/metainfo/`。AppDir 里那整棵 Adwaita 图标不搬。
-- **只做 RDP**，没有 VNC/SSH/SPICE，也没有插件；界面是 GTK4/libadwaita。
-- **目前是 0.1.x Alpha**（上游自己标的），发布节奏快；升级走 `update.sh` + `nix flake update nix-pkgs`。
 
 ## kuku-remote-lite-bin 备注
 
@@ -718,7 +697,7 @@ Nix 的构建必须知道固定的 `sha256`，所以不存在「构建时自己�
 
 ```bash
 ./update.sh                                    # 自动查全部包的最新 release、重算 sha256
-./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / transom / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer / clashlite / skwir / opensidian 会更新两个架构的 sha256）
+./update.sh navop-bin                          # 只更新其中一个（navop / lamco-rdp-server / shotori / kuku-remote-lite / openidea / plinth / apifox / clion / ironrdp-viewer / clashlite / skwir / opensidian 会更新两个架构的 sha256）
 ./update.sh quiet-md-bin                       # quiet-md 的版本取 download.quiet.md/latest 当前发布的 Linux 包
 https_proxy=http://127.0.0.1:7897 ./update.sh  # 直连 GitHub 不通时
 git diff && nix build .#navop-bin              # 验证后提交
