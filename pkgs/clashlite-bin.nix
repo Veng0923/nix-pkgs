@@ -40,7 +40,7 @@ let
   outputHash_aarch64 = "2c20e409f753e636fbead898db8e3bd4a9070e12d0c00b222009d5df32c944ac";
 
   isAarch64 = stdenv.hostPlatform.isAarch64;
-  debArch = if isAarch64 then "arm64" else "amd64";
+  debArch = if isAarch64 then "arm64" else "x64";
 
   url = "https://github.com/ClashLite/Clash-Lite/releases/download/v${version}/ClashLite-${version}-linux-${debArch}.deb";
 
